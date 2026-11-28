@@ -264,3 +264,111 @@ add_action( 'rest_api_init', function () {
 		},
 	) );
 } );
+
+/* ---------- 0.26.6 — REST cho Javis: gỡ ô "Ốp theo xe" bị xếp nhầm ở xe chỉ dùng chung ----------
+ * POST /wp-json/skb/v1/mau-xe/<id>/go-rieng        → ghi
+ * POST /wp-json/skb/v1/mau-xe/<id>/go-rieng?thu=1  → chạy thử, chỉ trả kết quả, không ghi
+ *
+ * Vì sao không xoá _skb_goi: ở xe chỉ dùng chung, _skb_goi chính là danh sách gói S2Pro (N chi tiết);
+ * skb_dc_cho_xe() rỗng gói thì trả null và trang mất luôn khối S2Pro/S3Pro.
+ * Lỗi thật ở 14 xe (29/11/2026): tên gói gõ chữ "tiết" kiểu dấu tách rời (NFD: ê + dấu sắc riêng),
+ * nên mẫu so khớp "N chi tiết" không nhận, xe bị coi là có ô Ốp theo xe dù giá trùng bảng S2Pro.
+ * Đường này CHỈ chuẩn hoá chữ của tên gói về dạng dấu liền (NFC). Chữ hiện ra trên trang không đổi;
+ * giá, giá gốc, ảnh, mô tả, thứ tự gói và mọi meta khác giữ nguyên.
+ * Chỉ ghi khi sau chuẩn hoá xe khớp hẳn bảng S2Pro (kiểu "chung"). Xe có ô Ốp theo xe thật thì từ chối (409).
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+
+/** Chuẩn hoá chữ về dạng dấu liền (NFC). Không có intl thì ghép tay các chữ hay gặp trong tên gói. */
+function skb_goi_nfc( $s ) {
+	$s = (string) $s;
+	if ( class_exists( 'Normalizer' ) ) {
+		$n = Normalizer::normalize( $s, Normalizer::FORM_C );
+		return false === $n ? $s : $n;
+	}
+	return strtr( $s, array(
+		"e\u{0302}\u{0301}" => 'ế',
+		"E\u{0302}\u{0301}" => 'Ế',
+		"\u{00EA}\u{0301}"  => 'ế',
+		"\u{00CA}\u{0301}"  => 'Ế',
+	) );
+}
+
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/go-rieng', array(
+		'methods'             => 'POST',
+		'permission_callback' => function ( $req ) {
+			return current_user_can( 'edit_post', (int) $req['id'] );
+		},
+		'callback'            => function ( $req ) {
+			$id  = (int) $req['id'];
+			$thu = (bool) $req->get_param( 'thu' );
+			if ( 'mau_xe' !== get_post_type( $id ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Không phải mẫu xe.', array( 'status' => 404 ) );
+			}
+			if ( ! function_exists( 'skb_dc_cho_xe' ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Theme thiếu phần dùng chung (inc/dung-chung.php).', array( 'status' => 500 ) );
+			}
+			$truoc = skb_goi( $id );
+			$dc    = skb_dc_cho_xe( $truoc );
+			if ( ! $truoc || ! $dc || 'chung' === $dc['kieu'] ) {
+				return new WP_Error( 'skb_go_rieng', 'Xe này không có ô Ốp theo xe để gỡ.', array( 'status' => 400, 'goi' => $truoc ) );
+			}
+			$raw = get_post_meta( $id, '_skb_goi', true );
+			$raw = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+			if ( ! is_array( $raw ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Không đọc được dữ liệu gói.', array( 'status' => 500 ) );
+			}
+			$moi  = $raw;
+			$doi  = array();
+			foreach ( $moi as $i => $g ) {
+				if ( is_array( $g ) && isset( $g['ten'] ) ) {
+					$n = skb_goi_nfc( $g['ten'] );
+					if ( $n !== (string) $g['ten'] ) {
+						$doi[]            = $i + 1;
+						$moi[ $i ]['ten'] = $n;
+					}
+				}
+			}
+			// Đọc lại theo đúng cách theme đọc, rồi xếp kiểu lắp.
+			$sau = array();
+			foreach ( $moi as $g ) {
+				$ten = is_array( $g ) && isset( $g['ten'] ) ? trim( (string) $g['ten'] ) : '';
+				if ( '' !== $ten ) {
+					$sau[] = array(
+						'ten'   => $ten,
+						'gia'   => isset( $g['gia'] ) ? max( 0, (int) $g['gia'] ) : 0,
+						'goc'   => isset( $g['goc'] ) ? max( 0, (int) $g['goc'] ) : 0,
+						'anh'   => isset( $g['anh'] ) ? (int) $g['anh'] : 0,
+						'mo_ta' => isset( $g['mo_ta'] ) ? trim( (string) $g['mo_ta'] ) : '',
+					);
+				}
+			}
+			$dc_sau = skb_dc_cho_xe( $sau );
+			$kq     = array(
+				'id'            => $id,
+				'thu'           => $thu,
+				'intl'          => class_exists( 'Normalizer' ),
+				'kieu_truoc'    => array( 'rieng', 's2pro', 's3pro' ),
+				'kieu_sau'      => $dc_sau && 'chung' === $dc_sau['kieu'] ? array( 's2pro', 's3pro' ) : array( 'rieng', 's2pro', 's3pro' ),
+				'goi_doi_chu'   => $doi,
+				'o_rieng_truoc' => $truoc,
+			);
+			if ( ! $dc_sau || 'chung' !== $dc_sau['kieu'] ) {
+				return new WP_Error( 'skb_go_rieng_that', 'Gói của xe không trùng bảng S2Pro (tên, giá bán, giá niêm yết), tức là ô Ốp theo xe thật. Không gỡ; cần người có quyền WP Admin xem lại.', array( 'status' => 409, 'kq' => $kq ) );
+			}
+			if ( $thu ) {
+				return $kq;
+			}
+			update_post_meta( $id, '_skb_goi', wp_slash( wp_json_encode( array_values( $moi ), JSON_UNESCAPED_UNICODE ) ) );
+			if ( function_exists( 'skb_cache_xoa' ) ) {
+				skb_cache_xoa();
+			}
+			do_action( 'litespeed_purge_post', $id );
+			clean_post_cache( $id );
+			$kq['ok']       = true;
+			$kq['goi_sau']  = skb_goi( $id );
+			$kq['kieu_doc'] = 'chung' === ( skb_dc_cho_xe( $kq['goi_sau'] )['kieu'] ?? '' ) ? array( 's2pro', 's3pro' ) : array( 'rieng', 's2pro', 's3pro' );
+			return $kq;
+		},
+	) );
+} );
