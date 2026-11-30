@@ -300,6 +300,61 @@ function skb_dc_tu_xe( $goi, $gp ) {
 	return $lon ? min( $lon ) : ( $all ? min( $all ) : 0 );
 }
 
+/**
+ * 0.26.8 — đếm gói của xe đúng như ô chọn gói đang hiện: số chi tiết của từng gói từ 10 chi tiết (giữ thứ tự)
+ * và số phụ kiện lẻ (gói dưới 10 chi tiết hoặc không ghi "N chi tiết"). Không đổi dữ liệu gói.
+ */
+function skb_dc_dem_xe( $goi ) {
+	$ct = array();
+	$le = 0;
+	foreach ( $goi as $g ) {
+		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
+			$ct[] = (int) $m[1];
+		} else {
+			$le++;
+		}
+	}
+	return array( $ct, $le );
+}
+
+/** 0.26.8 — dòng "Các gói" của bảng so sánh: "1 gói, 18 chi tiết" | "2 gói, 18 và 22 chi tiết" | "4 gói, 18 đến 24 chi tiết" (+ ", thêm N phụ kiện lẻ") */
+function skb_dc_cau_goi( $ct, $le = 0 ) {
+	$n = count( $ct );
+	$u = array_values( array_unique( array_map( 'intval', $ct ) ) );
+	sort( $u );
+	$s = '';
+	if ( 1 === count( $u ) ) {
+		$s = $n . ' gói, ' . $u[0] . ' chi tiết';
+	} elseif ( 2 === count( $u ) ) {
+		$s = $n . ' gói, ' . $u[0] . ' và ' . $u[1] . ' chi tiết';
+	} elseif ( $u ) {
+		$s = $n . ' gói, ' . min( $u ) . ' đến ' . max( $u ) . ' chi tiết';
+	}
+	if ( $le ) {
+		$s .= ( '' === $s ? '' : ', thêm ' ) . $le . ' phụ kiện lẻ';
+	}
+	return $s;
+}
+
+/** 0.26.8 — dòng "Các món khác" của bảng so sánh theo đúng các gói có trên trang (yên ngựa, vành loa chỉ ghi khi có gói chứa món đó) */
+function skb_dc_mon_khac( $ct ) {
+	$tp   = skb_dc_thanh_phan();
+	$biet = false;
+	$yen  = false;
+	$vanh = false;
+	foreach ( $ct as $c ) {
+		if ( isset( $tp[ (int) $c ] ) ) {
+			$biet = true;
+			$yen  = $yen || $tp[ (int) $c ][2] > 0;
+			$vanh = $vanh || $tp[ (int) $c ][3] > 0;
+		}
+	}
+	if ( ! $biet ) {
+		return 'Taplo, yên ngựa, vành loa, đèn gầm, tay mở cửa, hộc để cốc';
+	}
+	return implode( ', ', array_merge( array( 'Taplo' ), $yen ? array( 'yên ngựa' ) : array(), $vanh ? array( 'vành loa' ) : array(), array( 'đèn gầm', 'tay mở cửa', 'hộc để cốc' ) ) );
+}
+
 /** 4800000 → "4,8 tr" (dùng trên thẻ kiểu lắp) */
 function skb_dc_trieu( $v ) {
 	return $v ? rtrim( rtrim( number_format( $v / 1000000, 1, ',', '.' ), '0' ), ',' ) . ' tr' : '';
@@ -518,7 +573,8 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 	}
 
 	/* Bảng so sánh: chữ thật, luôn hiện */
-	$cot = array();
+	$cot    = array();
+	$mon_s2 = null;
 	foreach ( $kieu as $pan => $nd ) {
 		if ( 'rieng' === $nd ) {
 			$n     = 0;
@@ -529,16 +585,31 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 			}
 			$cot[ $pan ] = array( 'Ốp theo xe', 'Riêng ' . $xe, 'Tấm ốp thay đúng vị trí ốp zin của xe', 'Theo từng gói của xe', ( $n ? $n : count( $goi ) ) . ' gói', skb_dc_tu_xe( $goi, $gp ) );
 		} else {
+			/* 0.26.8 — xe chỉ dùng chung: cột S2Pro (khối 'rieng') là chính các gói đang nhập ở xe, nên số gói, khoảng chi tiết
+			   và các món phải đếm từ các gói đó (khớp ô chọn gói trên trang), không lấy câu mặc định 8 gói của bảng chung. */
+			$le = 0;
 			$ct = array();
-			foreach ( $bang[ $nd ]['goi'] as $g ) {
-				$ct[] = (int) $g[0];
+			if ( 'rieng' === $pan ) {
+				list( $ct, $le ) = skb_dc_dem_xe( $goi );
+			}
+			if ( ! $ct ) {
+				$le = 0;
+				foreach ( $bang[ $nd ]['goi'] as $g ) {
+					$ct[] = (int) $g[0];
+				}
+			}
+			$mon = skb_dc_mon_khac( $ct );
+			if ( 's3pro' === $nd ) {
+				$mon = ( null !== $mon_s2 && $mon === $mon_s2 ) ? 'Giống S2Pro' : $mon;
+			} else {
+				$mon_s2 = $mon;
 			}
 			$cot[ $pan ] = array(
 				$bang[ $nd ]['ten'],
 				'Mọi dòng xe',
 				's3pro' === $nd ? 'Thanh LED họa tiết chấm sao, 2 dài và 2 ngắn' : 'Dây LED vỏ đen dài 90 cm, tắt đèn không lộ',
-				's3pro' === $nd ? 'Giống S2Pro' : 'Taplo, yên ngựa, vành loa, đèn gầm, tay mở cửa, hộc để cốc',
-				count( $ct ) . ' gói, ' . min( $ct ) . ' đến ' . max( $ct ) . ' chi tiết',
+				$mon,
+				skb_dc_cau_goi( $ct, $le ),
 				'rieng' === $pan ? skb_dc_tu_xe( $goi, $gp ) : skb_dc_tu( $nd ),
 			);
 		}
