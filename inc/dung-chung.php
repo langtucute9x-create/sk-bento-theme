@@ -100,6 +100,29 @@ function skb_dc_ghi_goi( $goi ) {
 }
 
 /**
+ * Đưa tên gói về dạng dấu liền (NFC) trước khi so mẫu.
+ * Tên gõ từ một số bộ gõ/bảng tính bị tách dấu (ví dụ "tiết" = "ti" + "ê" + dấu sắc rời),
+ * nên mẫu 'chi\s*tiết' không khớp và xe bị xếp nhầm sang "có Ốp theo xe".
+ */
+function skb_dc_nfc( $s ) {
+	$s = (string) $s;
+	if ( function_exists( 'skb_ngu_nfc' ) ) {
+		return skb_ngu_nfc( $s ); // inc/da-ngu.php: Normalizer, không có thì bảng đủ dấu tiếng Việt
+	}
+	if ( class_exists( 'Normalizer' ) ) {
+		$n = Normalizer::normalize( $s, Normalizer::FORM_C );
+		if ( is_string( $n ) ) {
+			return $n;
+		}
+	}
+	return str_replace(
+		array( "e\u{0302}\u{0301}", "E\u{0302}\u{0301}", "\u{00EA}\u{0301}", "\u{00CA}\u{0301}" ),
+		array( "\u{1EBF}", "\u{1EBE}", "\u{1EBF}", "\u{1EBE}" ),
+		$s
+	);
+}
+
+/**
  * Xe này hiện dòng dùng chung kiểu nào?
  * Trả về null (không hiện), hoặc array( 'kieu' => 'ca-hai' | 'chung', 'loai' => các loại lấy từ bảng chung ).
  */
@@ -116,7 +139,8 @@ function skb_dc_cho_xe( $goi ) {
 	$trung = 0;
 	$so    = array();
 	foreach ( $goi as $i => $g ) {
-		if ( ! preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) ) {
+		$ten = skb_dc_nfc( $g['ten'] );
+		if ( ! preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $ten, $m ) ) {
 			continue;
 		}
 		$ct = (int) $m[1];
@@ -125,7 +149,7 @@ function skb_dc_cho_xe( $goi ) {
 		}
 		$lon++;
 		$so[ $i + 1 ] = $ct;
-		$ten_tron = (bool) preg_match( '/^\s*\d+\s*chi\s*tiết\s*$/iu', $g['ten'] );
+		$ten_tron = (bool) preg_match( '/^\s*\d+\s*chi\s*tiết\s*$/iu', $ten );
 		if ( $ten_tron && isset( $s2[ $ct ] ) && (int) $g['gia'] === $s2[ $ct ][1] && (int) $g['goc'] === $s2[ $ct ][2] ) {
 			$trung++;
 		}
@@ -269,7 +293,7 @@ function skb_dc_tu_xe( $goi, $gp ) {
 			continue;
 		}
 		$all[] = $ban;
-		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) && (int) $m[1] >= 10 ) {
+		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
 			$lon[] = $ban;
 		}
 	}
@@ -499,7 +523,7 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 		if ( 'rieng' === $nd ) {
 			$n     = 0;
 			foreach ( $goi as $g ) {
-				if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) && (int) $m[1] >= 10 ) {
+				if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
 					$n++;
 				}
 			}
