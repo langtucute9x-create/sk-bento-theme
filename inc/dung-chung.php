@@ -524,7 +524,19 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 		if ( 'rieng' !== $nd ) {
 			echo '<div>';
 			$dau_goi = true;
-			foreach ( $bang[ $nd ]['goi'] as $g ) {
+			/* 0.26.8 — xe chỉ dùng chung: phần S2Pro chỉ in danh sách món (và tờ ảnh) của các gói xe thật có trong ô chọn,
+			   không in sẵn cả 8 gói của bảng chung (Google và AI đọc được cả phần đang ẩn). */
+			$ds_goi = $bang[ $nd ]['goi'];
+			if ( 'rieng' === $pan && ! empty( $dc['so'] ) ) {
+				$co_ct  = array_map( 'intval', array_values( $dc['so'] ) );
+				$ds_goi = array_values( array_filter( $ds_goi, function ( $g ) use ( $co_ct ) {
+					return in_array( (int) $g[0], $co_ct, true );
+				} ) );
+				if ( ! $ds_goi ) {
+					$ds_goi = $bang[ $nd ]['goi'];
+				}
+			}
+			foreach ( $ds_goi as $g ) {
 				$mon = skb_dc_mon( $nd, (int) $g[0] );
 				if ( ! $mon ) {
 					continue;
