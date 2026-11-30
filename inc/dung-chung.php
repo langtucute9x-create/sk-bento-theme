@@ -589,13 +589,10 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 	$mon_s2 = null;
 	foreach ( $kieu as $pan => $nd ) {
 		if ( 'rieng' === $nd ) {
-			$n     = 0;
-			foreach ( $goi as $g ) {
-				if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
-					$n++;
-				}
-			}
-			$cot[ $pan ] = array( 'Ốp theo xe', 'Riêng ' . $xe, 'Tấm ốp thay đúng vị trí ốp zin của xe', 'Theo từng gói của xe', ( $n ? $n : count( $goi ) ) . ' gói', skb_dc_tu_xe( $goi, $gp ) );
+			/* 0.26.8 — số gói khớp ô chọn gói: gói từ 10 chi tiết đếm là gói, các món còn lại ghi "thêm N phụ kiện lẻ" (trước chỉ ghi số gói lớn) */
+			list( $ct_x, $le_x ) = skb_dc_dem_xe( $goi );
+			$n_x                 = count( $ct_x );
+			$cot[ $pan ]         = array( 'Ốp theo xe', 'Riêng ' . $xe, 'Tấm ốp thay đúng vị trí ốp zin của xe', 'Theo từng gói của xe', $n_x ? $n_x . ' gói' . ( $le_x ? ', thêm ' . $le_x . ' phụ kiện lẻ' : '' ) : count( $goi ) . ' gói', skb_dc_tu_xe( $goi, $gp ) );
 		} else {
 			/* 0.26.8 — xe chỉ dùng chung: cột S2Pro (khối 'rieng') là chính các gói đang nhập ở xe, nên số gói, khoảng chi tiết
 			   và các món phải đếm từ các gói đó (khớp ô chọn gói trên trang), không lấy câu mặc định 8 gói của bảng chung. */
