@@ -372,3 +372,91 @@ add_action( 'rest_api_init', function () {
 		},
 	) );
 } );
+
+/* ---------- 0.26.9 — REST cho Javis: đọc và gắn bộ ảnh theo kiểu lắp ----------
+ * GET  /wp-json/skb/v1/mau-xe/<id>/album
+ *      → { rieng: [ID...], s2pro: [...], s3pro: [...] } (rieng = bộ ảnh chính _skb_gallery, tức thẻ "Ốp theo xe").
+ * POST /wp-json/skb/v1/mau-xe/<id>/album  { "kieu": "s2pro", "anh": [1204, 226, 1202] }
+ *      → thay TOÀN BỘ bộ ảnh của một kiểu lắp, giữ đúng thứ tự gửi lên. "anh": [] = bỏ hết ảnh của kiểu đó.
+ *      Thêm "thu": 1 để chạy thử (chỉ trả kết quả, không ghi).
+ *      Trả "anh_cu" (danh sách cũ) để quay lại được: gửi lại đúng danh sách đó.
+ * Ghi đúng các meta mà hộp "Bộ ảnh" và hộp "Dòng dùng chung" trong trang sửa xe đang dùng, nên người sửa tay vẫn thấy và sửa được như cũ.
+ * Không đụng gói, giá, ảnh gói, nội dung hay meta khác.
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+function skb_album_meta_key( $kieu ) {
+	$map = array(
+		'rieng' => '_skb_gallery',
+		's2pro' => '_skb_dc_anh_s2pro',
+		's3pro' => '_skb_dc_anh_s3pro',
+	);
+	return $map[ $kieu ] ?? '';
+}
+
+function skb_album_doc( $id, $kieu ) {
+	$ids = array_map( 'absint', explode( ',', (string) get_post_meta( $id, skb_album_meta_key( $kieu ), true ) ) );
+	return array_values( array_filter( $ids ) );
+}
+
+add_action( 'rest_api_init', function () {
+	$quyen = function ( $req ) {
+		$id = (int) $req['id'];
+		return 'mau_xe' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
+	};
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/album', array(
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id  = (int) $req['id'];
+				$out = array( 'id' => $id, 'link' => get_permalink( $id ) );
+				foreach ( array( 'rieng', 's2pro', 's3pro' ) as $k ) {
+					$out[ $k ] = skb_album_doc( $id, $k );
+				}
+				return $out;
+			},
+		),
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id   = (int) $req['id'];
+				$kieu = (string) $req->get_param( 'kieu' );
+				$key  = skb_album_meta_key( $kieu );
+				if ( '' === $key ) {
+					return new WP_Error( 'skb_album_kieu', 'Kiểu lắp phải là "rieng", "s2pro" hoặc "s3pro".', array( 'status' => 400 ) );
+				}
+				$anh = $req->get_param( 'anh' );
+				if ( is_string( $anh ) ) {
+					$anh = '' === trim( $anh ) ? array() : explode( ',', $anh );
+				}
+				if ( ! is_array( $anh ) ) {
+					return new WP_Error( 'skb_album_anh', 'Thiếu danh sách ảnh ("anh": [ID, ...]).', array( 'status' => 400 ) );
+				}
+				$ids = array_values( array_unique( array_filter( array_map( 'absint', $anh ) ) ) );
+				if ( count( $ids ) > 30 ) {
+					return new WP_Error( 'skb_album_nhieu', 'Tối đa 30 ảnh cho một kiểu lắp.', array( 'status' => 400 ) );
+				}
+				foreach ( $ids as $aid ) {
+					if ( 'attachment' !== get_post_type( $aid ) || ! wp_attachment_is_image( $aid ) ) {
+						return new WP_Error( 'skb_album_sai', 'ID ' . $aid . ' không phải ảnh trong Thư viện.', array( 'status' => 400 ) );
+					}
+				}
+				$cu = skb_album_doc( $id, $kieu );
+				$kq = array( 'ok' => true, 'id' => $id, 'kieu' => $kieu, 'anh' => $ids, 'anh_cu' => $cu, 'thu' => (bool) $req->get_param( 'thu' ) );
+				if ( $kq['thu'] ) {
+					return $kq;
+				}
+				if ( $ids ) {
+					update_post_meta( $id, $key, implode( ',', $ids ) );
+				} else {
+					delete_post_meta( $id, $key );
+				}
+				if ( function_exists( 'skb_cache_xoa' ) ) {
+					skb_cache_xoa();
+				}
+				do_action( 'litespeed_purge_post', $id );
+				return $kq;
+			},
+		),
+	) );
+} );
