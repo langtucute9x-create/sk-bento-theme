@@ -26,14 +26,14 @@ function skb_dc_mac_dinh() {
 			'mo_ta' => 'Dây LED cửa vỏ đen, tắt đèn không lộ.',
 			'url'   => '/c/dung-chung-moi-xe/s2pro',
 			'goi'   => array(
-				array( 18, 4800000, 6000000 ),
-				array( 20, 5400000, 6900000 ),
-				array( 22, 5900000, 7100000 ),
-				array( 24, 6500000, 7900000 ),
-				array( 26, 7200000, 8700000 ),
-				array( 28, 8000000, 9600000 ),
-				array( 30, 8900000, 10400000 ),
-				array( 32, 9800000, 11400000 ),
+				array( 18, 4400000, 6000000 ),
+				array( 20, 5000000, 6900000 ),
+				array( 22, 5400000, 7100000 ),
+				array( 24, 6000000, 7900000 ),
+				array( 26, 6600000, 8700000 ),
+				array( 28, 7500000, 9600000 ),
+				array( 30, 8200000, 10400000 ),
+				array( 32, 9000000, 11400000 ),
 			),
 		),
 		's3pro' => array(
@@ -41,10 +41,10 @@ function skb_dc_mac_dinh() {
 			'mo_ta' => 'Thanh LED cửa họa tiết chấm sao.',
 			'url'   => '/c/dung-chung-moi-xe/s3pro',
 			'goi'   => array(
-				array( 18, 6000000, 7000000 ),
-				array( 20, 6900000, 8000000 ),
-				array( 22, 7000000, 9000000 ),
-				array( 24, 7900000, 10000000 ),
+				array( 18, 5500000, 7000000 ),
+				array( 20, 6300000, 8000000 ),
+				array( 22, 6500000, 9000000 ),
+				array( 24, 7300000, 10000000 ),
 			),
 		),
 	);
@@ -122,6 +122,22 @@ function skb_dc_nfc( $s ) {
 	);
 }
 
+/** Giá bán S2Pro chấp nhận khi xét "xe chỉ dùng chung": giá trong bảng đang dùng và giá cũ trước 01/12/2026 */
+function skb_dc_gia_chap_nhan( $ct ) {
+	$cu = array( 18 => 4800000, 20 => 5400000, 22 => 5900000, 24 => 6500000, 26 => 7200000, 28 => 8000000, 30 => 8900000, 32 => 9800000 );
+	$ok = array();
+	$b  = skb_dc_bang();
+	foreach ( $b['s2pro']['goi'] as $g ) {
+		if ( (int) $g[0] === (int) $ct ) {
+			$ok[] = (int) $g[1];
+		}
+	}
+	if ( isset( $cu[ $ct ] ) ) {
+		$ok[] = $cu[ $ct ];
+	}
+	return $ok;
+}
+
 /**
  * Xe này hiện dòng dùng chung kiểu nào?
  * Trả về null (không hiện), hoặc array( 'kieu' => 'ca-hai' | 'chung', 'loai' => các loại lấy từ bảng chung ).
@@ -150,7 +166,8 @@ function skb_dc_cho_xe( $goi ) {
 		$lon++;
 		$so[ $i + 1 ] = $ct;
 		$ten_tron = (bool) preg_match( '/^\s*\d+\s*chi\s*tiết\s*$/iu', $ten );
-		if ( $ten_tron && isset( $s2[ $ct ] ) && (int) $g['gia'] === $s2[ $ct ][1] && (int) $g['goc'] === $s2[ $ct ][2] ) {
+		// 0.27.0: giá bán đổi sang giá lắp đặt khuyến mãi (chưa VAT); xe chưa đổi giá vẫn mang giá cũ nên nhận cả hai
+		if ( $ten_tron && isset( $s2[ $ct ] ) && (int) $g['goc'] === $s2[ $ct ][2] && in_array( (int) $g['gia'], skb_dc_gia_chap_nhan( $ct ), true ) ) {
 			$trung++;
 		}
 	}

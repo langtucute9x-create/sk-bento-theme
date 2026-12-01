@@ -460,3 +460,179 @@ add_action( 'rest_api_init', function () {
 		),
 	) );
 } );
+
+/* ---------- 0.27.0 — REST cho Javis: đổi giá bán gói, gắn video thực tế, gắn tấm ốp 3D ----------
+ * POST /wp-json/skb/v1/mau-xe/<id>/goi-gia
+ *      { "cap": [ { "goi": 3, "ten": "22 chi tiết", "gia_cu": 5900000, "gia_moi": 5400000 }, ... ], "thu": 1 }
+ *      → đổi CHỈ giá bán (gia) của từng gói. Mỗi dòng phải khớp số thứ tự, tên và giá cũ đang lưu, sai một thứ thì cả lệnh bị từ chối (409), không ghi gì.
+ *      Giá niêm yết (goc), tên, mô tả, ảnh giữ nguyên. Cập nhật luôn giá "từ" của xe như khi lưu ở trang sửa.
+ *      "thu": 1 = chạy thử. Trả "cu" (số gói => giá cũ) để quay lại.
+ * GET/POST /wp-json/skb/v1/mau-xe/<id>/video  { "links": ["https://youtu.be/...", "https://www.tiktok.com/..."], "thu": 1 }
+ *      → ô "Video thực tế" (_skb_video). Chỉ link http(s), bỏ trùng, tối đa 20. Trả "links_cu".
+ * GET/POST /wp-json/skb/v1/mau-xe/<id>/tam-op { "anh": [ID, ...], "thu": 1 }
+ *      → danh sách ảnh tấm ốp đã tách nền (_skb_tam_op); phải có ít nhất 2 ảnh, hoặc [] để bỏ. Trả "anh_cu".
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+add_action( 'rest_api_init', function () {
+	$quyen = function ( $req ) {
+		$id = (int) $req['id'];
+		return 'mau_xe' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
+	};
+	$xong  = function ( $id ) {
+		if ( function_exists( 'skb_cache_xoa' ) ) {
+			skb_cache_xoa();
+		}
+		delete_transient( 'skb_video_trang_chu' );
+		do_action( 'litespeed_purge_post', $id );
+	};
+
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/goi-gia', array(
+		'methods'             => 'POST',
+		'permission_callback' => $quyen,
+		'callback'            => function ( $req ) use ( $xong ) {
+			$id  = (int) $req['id'];
+			$cap = $req->get_param( 'cap' );
+			$raw = get_post_meta( $id, '_skb_goi', true );
+			$raw = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+			if ( ! is_array( $cap ) || ! $cap || ! is_array( $raw ) ) {
+				return new WP_Error( 'skb_gia_cap', 'Thiếu danh sách "cap" hoặc xe chưa có gói.', array( 'status' => 400 ) );
+			}
+			$cu    = array();
+			$moi   = $raw;
+			$daLam = array();
+			foreach ( $cap as $c ) {
+				$so  = isset( $c['goi'] ) ? (int) $c['goi'] : 0;
+				$ten = isset( $c['ten'] ) ? trim( (string) $c['ten'] ) : '';
+				$gc  = isset( $c['gia_cu'] ) ? (int) $c['gia_cu'] : -1;
+				$gm  = isset( $c['gia_moi'] ) ? (int) $c['gia_moi'] : 0;
+				if ( $so < 1 || ! isset( $raw[ $so - 1 ] ) || ! is_array( $raw[ $so - 1 ] ) || isset( $daLam[ $so ] ) ) {
+					return new WP_Error( 'skb_gia_goi', 'Không có gói số ' . $so . ' (hoặc gửi trùng).', array( 'status' => 404 ) );
+				}
+				$dang = isset( $raw[ $so - 1 ]['ten'] ) ? trim( (string) $raw[ $so - 1 ]['ten'] ) : '';
+				if ( '' === $ten || $ten !== $dang ) {
+					return new WP_Error( 'skb_gia_ten', 'Gói ' . $so . ': tên không khớp "' . $dang . '".', array( 'status' => 409 ) );
+				}
+				$gia_dang = isset( $raw[ $so - 1 ]['gia'] ) ? (int) preg_replace( '/\D/', '', (string) $raw[ $so - 1 ]['gia'] ) : 0;
+				if ( $gc !== $gia_dang ) {
+					return new WP_Error( 'skb_gia_cu', 'Gói ' . $so . ': giá cũ không khớp (đang lưu ' . $gia_dang . ').', array( 'status' => 409 ) );
+				}
+				if ( $gm < 1000000 || $gm > 100000000 ) {
+					return new WP_Error( 'skb_gia_moi', 'Gói ' . $so . ': giá mới ngoài khoảng 1-100 triệu.', array( 'status' => 400 ) );
+				}
+				$daLam[ $so ]          = 1;
+				$cu[ $so ]             = $gia_dang;
+				$moi[ $so - 1 ]['gia'] = $gm;
+			}
+			$kq = array( 'ok' => true, 'id' => $id, 'cu' => $cu, 'thu' => (bool) $req->get_param( 'thu' ) );
+			if ( $kq['thu'] ) {
+				return $kq;
+			}
+			update_post_meta( $id, '_skb_goi', wp_slash( wp_json_encode( array_values( $moi ), JSON_UNESCAPED_UNICODE ) ) );
+			$min = null;
+			foreach ( $moi as $g ) {
+				$gg = isset( $g['gia'] ) ? (int) preg_replace( '/\D/', '', (string) $g['gia'] ) : 0;
+				if ( $gg > 0 && ( null === $min || $gg < $min['gia'] ) ) {
+					$min = array(
+						'gia' => $gg,
+						'goc' => isset( $g['goc'] ) ? (int) preg_replace( '/\D/', '', (string) $g['goc'] ) : 0,
+					);
+				}
+			}
+			if ( $min ) {
+				update_post_meta( $id, '_skb_gia', (string) $min['gia'] );
+				update_post_meta( $id, '_skb_gia_goc', $min['goc'] ? (string) $min['goc'] : '' );
+			}
+			$xong( $id );
+			return $kq;
+		},
+	) );
+
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/video', array(
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id = (int) $req['id'];
+				return array( 'id' => $id, 'links' => array_values( array_filter( preg_split( '/\s+/', trim( (string) get_post_meta( $id, '_skb_video', true ) ) ) ) ) );
+			},
+		),
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) use ( $xong ) {
+				$id    = (int) $req['id'];
+				$links = $req->get_param( 'links' );
+				if ( is_string( $links ) ) {
+					$links = preg_split( '/\s+/', trim( $links ) );
+				}
+				if ( ! is_array( $links ) ) {
+					return new WP_Error( 'skb_video', 'Thiếu danh sách "links".', array( 'status' => 400 ) );
+				}
+				$keep = array();
+				foreach ( $links as $l ) {
+					$l = esc_url_raw( trim( (string) $l ) );
+					if ( $l && preg_match( '~^https?://~', $l ) ) {
+						$keep[] = $l;
+					}
+				}
+				$keep = array_slice( array_values( array_unique( $keep ) ), 0, 20 );
+				$cu   = array_values( array_filter( preg_split( '/\s+/', trim( (string) get_post_meta( $id, '_skb_video', true ) ) ) ) );
+				$kq   = array( 'ok' => true, 'id' => $id, 'links' => $keep, 'links_cu' => $cu, 'thu' => (bool) $req->get_param( 'thu' ) );
+				if ( $kq['thu'] ) {
+					return $kq;
+				}
+				update_post_meta( $id, '_skb_video', implode( "\n", $keep ) );
+				$xong( $id );
+				return $kq;
+			},
+		),
+	) );
+
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/tam-op', array(
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id = (int) $req['id'];
+				return array( 'id' => $id, 'anh' => array_values( array_filter( array_map( 'absint', explode( ',', (string) get_post_meta( $id, '_skb_tam_op', true ) ) ) ) ) );
+			},
+		),
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) use ( $xong ) {
+				$id  = (int) $req['id'];
+				$anh = $req->get_param( 'anh' );
+				if ( is_string( $anh ) ) {
+					$anh = '' === trim( $anh ) ? array() : explode( ',', $anh );
+				}
+				if ( ! is_array( $anh ) ) {
+					return new WP_Error( 'skb_tam_op', 'Thiếu danh sách "anh".', array( 'status' => 400 ) );
+				}
+				$ids = array_values( array_unique( array_filter( array_map( 'absint', $anh ) ) ) );
+				if ( $ids && count( $ids ) < 2 ) {
+					return new WP_Error( 'skb_tam_op_it', 'Cần ít nhất 2 ảnh tấm ốp (hoặc [] để bỏ).', array( 'status' => 400 ) );
+				}
+				if ( count( $ids ) > 12 ) {
+					return new WP_Error( 'skb_tam_op_nhieu', 'Tối đa 12 ảnh.', array( 'status' => 400 ) );
+				}
+				foreach ( $ids as $aid ) {
+					if ( 'attachment' !== get_post_type( $aid ) || ! wp_attachment_is_image( $aid ) ) {
+						return new WP_Error( 'skb_tam_op_sai', 'ID ' . $aid . ' không phải ảnh trong Thư viện.', array( 'status' => 400 ) );
+					}
+				}
+				$cu = array_values( array_filter( array_map( 'absint', explode( ',', (string) get_post_meta( $id, '_skb_tam_op', true ) ) ) ) );
+				$kq = array( 'ok' => true, 'id' => $id, 'anh' => $ids, 'anh_cu' => $cu, 'thu' => (bool) $req->get_param( 'thu' ) );
+				if ( $kq['thu'] ) {
+					return $kq;
+				}
+				if ( $ids ) {
+					update_post_meta( $id, '_skb_tam_op', implode( ',', $ids ) );
+				} else {
+					delete_post_meta( $id, '_skb_tam_op' );
+				}
+				$xong( $id );
+				return $kq;
+			},
+		),
+	) );
+} );
