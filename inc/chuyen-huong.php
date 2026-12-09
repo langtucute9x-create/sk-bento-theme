@@ -140,6 +140,11 @@ add_action( 'template_redirect', function () {
 	}
 	$target = skb_redirect_target( skb_redirect_path() );
 	if ( $target && ! is_wp_error( $target ) ) {
+		// Giữ phần "?..." của địa chỉ cũ (nguon=catalog, utm_...) để Thống kê đếm đúng nguồn khách.
+		$qs = isset( $_SERVER['QUERY_STRING'] ) ? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) : ''; // phpcs:ignore
+		if ( '' !== $qs && false === strpos( $target, '?' ) ) {
+			$target .= '?' . $qs;
+		}
 		wp_safe_redirect( $target, 301, 'SK Bento' );
 		exit;
 	}
