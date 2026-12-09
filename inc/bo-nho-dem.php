@@ -93,6 +93,14 @@ foreach ( array( 'save_post', 'deleted_post', 'trashed_post' ) as $hook ) {
 		}
 	} );
 }
+/* Ghi bản dịch bài viết (meta _skb_dich_*, thường qua REST sau save_post) → xoá bản lưu */
+foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+	add_action( $hook, function ( $meta_id, $post_id, $meta_key ) {
+		if ( 0 === strpos( (string) $meta_key, '_skb_dich_' ) ) {
+			skb_cache_xoa();
+		}
+	}, 10, 3 );
+}
 foreach ( array( 'edited_term', 'created_term', 'delete_term', 'customize_save_after', 'wp_update_nav_menu', 'switch_theme', 'update_option_skb_hero_ops' ) as $hook ) {
 	add_action( $hook, 'skb_cache_xoa' );
 }
