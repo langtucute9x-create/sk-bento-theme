@@ -15,6 +15,7 @@ Tài liệu dự án nằm trong `docs/` (xem `docs/README.md`). Quan trọng nh
 - WordPress 7.1.4, PHP 8.5, hosting DirectAdmin + LiteSpeed. Không WooCommerce, không plugin SEO, không plugin đa ngôn ngữ: tất cả làm trong theme.
 - Loại nội dung: `mau_xe` (sản phẩm), `hang_xe` (hãng gốc, dòng xe là mục con), `dai_ly`, `lich_hen`.
 - Đa ngôn ngữ: tiếng Việt là gốc; `/en/ /zh/ /ko/ /th/ /de/ /hi/` do `inc/da-ngu.php` + `inc/da-ngu-tu-dien.php`. Bản nước ngoài ẩn Đặt lịch, Đại lý, Kích hoạt; dùng WhatsApp.
+- Bài viết đa ngôn ngữ (0.28.0, `inc/da-ngu-bai-viet.php`): bản dịch nằm trong meta của bài tiếng Việt `_skb_dich_{en|zh|ko|th|de|hi}_{tieu_de|noi_dung|tom_tat|seo_title|seo_desc|trang_thai}`, ghi qua REST. Chỉ `trang_thai = dang` (và bài publish, không noindex, có tiêu đề + nội dung) mới có `/en/{slug}/`, hreflang, x-default, sitemap và Article/FAQPage. Bài chưa dịch hoặc nháp: `/en/{slug}/` chuyển 302 về bản Việt. Slug giữ tiếng Việt dưới tiền tố ngôn ngữ. Sitemap `ngonngu` tách mỗi ngôn ngữ một trang (1=en … 6=hi). Nội dung bản dịch lọc qua `wp_kses_post` (không script, iframe).
 - Đặt lịch và kích hoạt bảo hành gọi sang SK Core (core.sklight.vn) qua `inc/dat-lich-core.php`, `inc/kich-hoat.php`.
 - Catalog phụ kiện (catalog.sklight.vn) là dự án riêng, không nằm trong kho này. **Giá: catalog là nguồn đúng.**
 
