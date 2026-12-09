@@ -6,13 +6,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SKB_VER', '0.26.8' );
+define( 'SKB_VER', '0.28.0' );
 
 /* Bảo mật: nạp sớm để chặn XML-RPC trước khi làm việc khác */
 require_once get_template_directory() . '/inc/bao-mat.php';
 
 /* Đa ngôn ngữ: phải nạp sớm để nhận /en/ /zh/… trước khi WordPress đọc đường dẫn */
 require_once get_template_directory() . '/inc/da-ngu.php';
+
+/* Bài viết có bản dịch /en/{slug}/…: meta _skb_dich_*, hreflang, sitemap, Article/FAQPage (nạp sau da-ngu.php) */
+require_once get_template_directory() . '/inc/da-ngu-bai-viet.php';
 
 /* ---------------------------------------------------------------
  * Cài đặt giao diện
