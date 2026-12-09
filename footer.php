@@ -11,7 +11,7 @@ $skb_ngoai = function_exists( 'skb_ngu_ngoai' ) && skb_ngu_ngoai();
 	<h2 id="hst-h" class="hst-h"><?php skb_e( 'Hệ sinh thái SK Ambient Light' ); ?></h2>
 	<ul class="hst-list">
 		<li><div class="hst-card on"><span class="hst-tag"><?php skb_e( 'Bạn đang ở đây' ); ?></span><b><?php skb_e( 'Website chính' ); ?></b><span class="hst-d"><?php echo esc_html( $skb_ngoai ? skb__( 'Mẫu xe, gói sản phẩm và giá' ) : 'Mẫu xe, giá, đại lý và kích hoạt bảo hành' ); ?></span><span class="hst-u">sklight.vn</span></div></li>
-		<li><a class="hst-card cat-link" href="https://catalog.sklight.vn/?nguon=web" target="_blank" rel="noopener"><b><?php skb_e( 'Catalog phụ kiện 3D' ); ?></b><span class="hst-d"><?php skb_e( 'Xem từng chi tiết sản phẩm trên mô hình 3D' ); ?></span><span class="hst-u">catalog.sklight.vn <span aria-hidden="true">↗</span></span><span class="sr-only"> (<?php skb_e( 'mở tab mới' ); ?>)</span></a></li>
+		<li><a class="hst-card cat-link" href="https://catalog.sklight.vn/?nguon=web" target="_blank" rel="noopener"><b><?php skb_e( 'Catalog phụ kiện' ); ?></b><span class="hst-d"><?php skb_e( 'Bảng giá và ảnh từng gói theo dòng xe' ); ?></span><span class="hst-u">catalog.sklight.vn <span aria-hidden="true">↗</span></span><span class="sr-only"> (<?php skb_e( 'mở tab mới' ); ?>)</span></a></li>
 		<li><a class="hst-card" href="https://www.youtube.com/@SKAmbientLightLuxury" target="_blank" rel="noopener"><b>YouTube</b><span class="hst-d"><?php skb_e( 'Kênh video chính thức' ); ?></span><span class="hst-u">@SKAmbientLightLuxury <span aria-hidden="true">↗</span></span><span class="sr-only"> (<?php skb_e( 'mở tab mới' ); ?>)</span></a></li>
 		<li><a class="hst-card" href="https://www.tiktok.com/@sk.ambient.light.luxury" target="_blank" rel="noopener"><b>TikTok</b><span class="hst-d"><?php skb_e( 'Video ngắn' ); ?></span><span class="hst-u">@sk.ambient.light.luxury <span aria-hidden="true">↗</span></span><span class="sr-only"> (<?php skb_e( 'mở tab mới' ); ?>)</span></a></li>
 		<li><a class="hst-card" href="https://www.facebook.com/SK.Ambient.Light.Luxury" target="_blank" rel="noopener"><b>Facebook</b><span class="hst-d"><?php skb_e( 'Trang chính thức' ); ?></span><span class="hst-u">SK.Ambient.Light.Luxury <span aria-hidden="true">↗</span></span><span class="sr-only"> (<?php skb_e( 'mở tab mới' ); ?>)</span></a></li>
@@ -35,6 +35,9 @@ $skb_ngoai = function_exists( 'skb_ngu_ngoai' ) && skb_ngu_ngoai();
 			echo '<p>' . implode( ' · ', $skb_legal ) . '</p>'; // phpcs:ignore
 		}
 		?>
+	<?php endif; ?>
+	<?php if ( ! $skb_ngoai ) : ?>
+	<p class="ft-cty">CÔNG TY TNHH PHỤ KIỆN SƠN DƯƠNG · <a href="<?php echo esc_url( home_url( '/gioi-thieu/' ) ); ?>">Giới thiệu</a></p>
 	<?php endif; ?>
 	<p class="ft-cty"><?php echo esc_html( 'SON DUONG ACCESSORIES COMPANY LIMITED · ' . ( $skb_ngoai ? 'Tax ID' : 'MST' ) . ' 0110884626' ); ?></p>
 	<p class="ft-cty ft-copy">© <?php echo esc_html( gmdate( 'Y' ) ); ?> SON DUONG ACCESSORIES COMPANY LIMITED</p>
