@@ -163,6 +163,9 @@ function skb_ngu_dich_duoc() {
 	if ( is_404() || is_front_page() || is_post_type_archive( 'mau_xe' ) || is_tax( 'hang_xe' ) || is_singular( 'mau_xe' ) ) {
 		return true;
 	}
+	if ( is_singular( 'post' ) ) {
+		return function_exists( 'skb_dich_bai_dich_duoc' ) && skb_dich_bai_dich_duoc(); // bài viết: chỉ khi đã có bản dịch đang hiện (inc/da-ngu-bai-viet.php)
+	}
 	return is_page() && in_array( (int) get_queried_object_id(), skb_ngu_trang_dich(), true );
 }
 
@@ -178,6 +181,21 @@ add_action( 'template_redirect', function () {
 	wp_safe_redirect( skb_ngu_goc() . $_SERVER['REQUEST_URI'], 302 ); // phpcs:ignore
 	exit;
 }, 0 );
+
+/* Bài viết đã dịch: /en/slug (thiếu dấu / cuối) → 301 về /en/slug/ (redirect_canonical bị tắt ở bản nước ngoài nên tự làm) */
+add_action( 'template_redirect', function () {
+	if ( ! skb_ngu_ngoai() || ! is_singular( 'post' ) || ! skb_ngu_dich_duoc() || empty( $GLOBALS['skb_ngu_uri_goc'] ) ) {
+		return;
+	}
+	$p = (string) wp_parse_url( $GLOBALS['skb_ngu_uri_goc'], PHP_URL_PATH );
+	if ( '' !== $p && '/' !== substr( $p, -1 ) ) {
+		$q = (string) wp_parse_url( $GLOBALS['skb_ngu_uri_goc'], PHP_URL_QUERY );
+		wp_safe_redirect( skb_ngu_url( skb_ngu_tat( function () {
+			return get_permalink( get_queried_object_id() );
+		} ) ) . ( '' !== $q ? '?' . $q : '' ), 301 );
+		exit;
+	}
+}, 1 );
 
 /* Bản nước ngoài không để WordPress tự "sửa" đường dẫn (tránh vòng lặp chuyển hướng) */
 add_filter( 'redirect_canonical', function ( $r ) {
@@ -387,11 +405,12 @@ function skb_ngu_chon() {
 	$vi = skb_ngu_url_vi_hien_tai();
 	$ds = skb_ngu_ds();
 	$cu = skb_ngu();
+	$hien = function_exists( 'skb_dich_ngu_hien' ) ? skb_dich_ngu_hien() : array_keys( $ds ); // bài viết đã dịch: chỉ các ngôn ngữ có bản dịch
 	?>
 	<details class="ngu-chon">
 		<summary aria-label="<?php echo esc_attr( skb__( 'Ngôn ngữ' ) . ': ' . $ds[ $cu ]['ten'] ); ?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><?php echo esc_html( $ds[ $cu ]['ngan'] ); ?></span></summary>
 		<ul>
-			<?php foreach ( $ds as $ma => $n ) : $u = $vi ? skb_ngu_url( $vi, $ma ) : skb_ngu_url( skb_ngu_goc() . '/', $ma ); ?>
+			<?php foreach ( $ds as $ma => $n ) : if ( ! in_array( $ma, $hien, true ) ) { continue; } $u = $vi ? skb_ngu_url( $vi, $ma ) : skb_ngu_url( skb_ngu_goc() . '/', $ma ); ?>
 				<li><a href="<?php echo esc_url( $u ); ?>" hreflang="<?php echo esc_attr( $n['hl'] ); ?>" lang="<?php echo esc_attr( $n['hl'] ); ?>"<?php echo $ma === $cu ? ' aria-current="true"' : ''; ?>><?php echo esc_html( $n['ten'] ); ?></a></li>
 			<?php endforeach; ?>
 		</ul>
@@ -404,7 +423,11 @@ add_action( 'wp_head', function () {
 	if ( '' === $vi ) {
 		return;
 	}
+	$hien = function_exists( 'skb_dich_ngu_hien' ) ? skb_dich_ngu_hien() : array_keys( skb_ngu_ds() );
 	foreach ( skb_ngu_ds() as $ma => $n ) {
+		if ( ! in_array( $ma, $hien, true ) ) {
+			continue;
+		}
 		printf( '<link rel="alternate" hreflang="%s" href="%s">' . "\n", esc_attr( $n['hl'] ), esc_url( skb_ngu_url( $vi, $ma ) ) );
 	}
 	printf( '<link rel="alternate" hreflang="x-default" href="%s">' . "\n", esc_url( $vi ) );
@@ -430,6 +453,9 @@ function skb_ngu_title() {
 	}
 	if ( is_front_page() ) {
 		return $site . ' – ' . skb__( 'Đèn LED nội thất ô tô ốp zin' );
+	}
+	if ( is_singular( 'post' ) && function_exists( 'skb_dich_title' ) ) {
+		return skb_dich_title();
 	}
 	if ( is_singular( 'mau_xe' ) ) {
 		$id = get_queried_object_id();
@@ -457,6 +483,9 @@ function skb_ngu_title() {
 
 /** Mô tả (meta description) bản nước ngoài */
 function skb_ngu_mo_ta() {
+	if ( is_singular( 'post' ) && function_exists( 'skb_dich_mo_ta' ) ) {
+		return skb_dich_mo_ta();
+	}
 	if ( is_singular( 'mau_xe' ) ) {
 		$id = get_queried_object_id();
 		return skb_ngu_vua( array(
@@ -523,20 +552,34 @@ if ( class_exists( 'WP_Sitemaps_Provider' ) ) {
 				return $u;
 			} );
 		}
+		/* Mỗi ngôn ngữ một trang sitemap (wp-sitemap-ngonngu-1.xml = en, 2 = zh, 3 = ko, 4 = th, 5 = de, 6 = hi):
+		 * các trang chung của ngôn ngữ đó + bài viết đã có bản dịch đang hiện bằng ngôn ngữ đó (kèm lastmod). */
 		public function get_url_list( $page_num, $object_subtype = '' ) {
-			if ( 1 !== (int) $page_num ) {
+			$ma_ds = skb_ngu_ma_ngoai();
+			$i     = (int) $page_num - 1;
+			if ( $i < 0 || ! isset( $ma_ds[ $i ] ) ) {
 				return array();
 			}
+			$ma  = $ma_ds[ $i ];
 			$out = array();
-			foreach ( skb_ngu_ma_ngoai() as $ma ) {
-				foreach ( $this->vi_urls() as $u ) {
-					$out[] = array( 'loc' => skb_ngu_url( $u, $ma ) );
+			foreach ( $this->vi_urls() as $u ) {
+				$out[] = array( 'loc' => skb_ngu_url( $u, $ma ) );
+			}
+			if ( function_exists( 'skb_dich_bai_ids' ) ) {
+				foreach ( skb_dich_bai_ids( $ma ) as $id ) {
+					$vi = skb_ngu_tat( function () use ( $id ) {
+						return get_permalink( $id );
+					} );
+					$out[] = array(
+						'loc'     => skb_ngu_url( $vi, $ma ),
+						'lastmod' => get_post_modified_time( 'c', true, $id ),
+					);
 				}
 			}
 			return $out;
 		}
 		public function get_max_num_pages( $object_subtype = '' ) {
-			return 1;
+			return count( skb_ngu_ma_ngoai() );
 		}
 	}
 	add_action( 'init', function () {
