@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SKB_VER', '0.26.0' );
+define( 'SKB_VER', '0.27.0' );
 
 /* Bảo mật: nạp sớm để chặn XML-RPC trước khi làm việc khác */
 require_once get_template_directory() . '/inc/bao-mat.php';
@@ -76,6 +76,7 @@ require_once get_template_directory() . '/inc/catalog.php';
 /* SEO: ô SEO trong trình soạn bài + thẻ meta / Open Graph */
 require_once get_template_directory() . '/inc/seo.php';
 require_once get_template_directory() . '/inc/schema-san-pham.php';
+require_once get_template_directory() . '/inc/rest-mau-xe.php';
 
 /* Giá "từ" của mẫu xe đang hiển thị (bản Việt: theo chương trình khuyến mại): "8.700.000đ" hoặc rỗng */
 function skb_gia( $post_id = 0 ) {
