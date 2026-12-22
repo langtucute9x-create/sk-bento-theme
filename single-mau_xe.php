@@ -37,7 +37,7 @@ while ( have_posts() ) :
 	};
 	$wa_xe   = $ngoai ? skb_ten_xe() . ( $chon >= 0 ? ' — ' . skb_ngu_ten_goi( $goi[ $chon ]['ten'] ) : '' ) : '';
 	if ( has_post_thumbnail() ) {
-		array_unshift( $gallery, get_post_thumbnail_id() );
+		$gallery = array_values( array_unique( array_merge( array( (int) get_post_thumbnail_id() ), $gallery ) ) ); // ảnh bìa đứng đầu, không lặp lại trong hàng ảnh nhỏ
 	}
 	$top = null;
 	if ( $brands && ! is_wp_error( $brands ) ) {
