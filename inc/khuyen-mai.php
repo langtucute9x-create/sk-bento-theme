@@ -257,7 +257,7 @@ function skb_km_gia( $gia, $goc, $km = null ) {
 /** Giá "từ" của mẫu xe = gói có giá hiển thị thấp nhất (cùng cấu trúc skb_km_gia), null nếu chưa có giá */
 function skb_km_tu( $post_id, $km = null ) {
 	$best = null;
-	foreach ( function_exists( 'skb_goi' ) ? skb_goi( $post_id ) : array() as $g ) {
+	foreach ( function_exists( 'skb_goi' ) ? skb_goi_tinh_gia( skb_goi( $post_id ) ) : array() as $g ) {
 		$p = skb_km_gia( $g['gia'], $g['goc'], $km );
 		if ( $p['ban'] > 0 && ( ! $best || $p['ban'] < $best['ban'] ) ) {
 			$best = $p;

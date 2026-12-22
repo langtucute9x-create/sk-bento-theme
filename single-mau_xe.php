@@ -29,8 +29,9 @@ while ( have_posts() ) :
 		$v = array_filter( $v );
 		return $v ? ( min( $v ) === max( $v ) ? $tien( min( $v ) ) : $tien( min( $v ) ) . ' – ' . $tien( max( $v ) ) ) : skb__( 'Liên hệ' );
 	};
-	$khoang  = $khoang_f( wp_list_pluck( $gp, 'ban' ) );
-	$khoang_niem = $khoang_f( wp_list_pluck( $gp, 'niem' ) );
+	$gp_bo   = array_intersect_key( $gp, skb_goi_tinh_gia( $goi ) ); // khoảng giá chỉ tính gói trọn bộ
+	$khoang  = $khoang_f( wp_list_pluck( $gp_bo, 'ban' ) );
+	$khoang_niem = $khoang_f( wp_list_pluck( $gp_bo, 'niem' ) );
 	$ten_goi = function ( $t ) use ( $ngoai ) {
 		return $ngoai ? skb_ngu_ten_goi( $t ) : $t;
 	};

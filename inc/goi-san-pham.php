@@ -1,7 +1,7 @@
 <?php
 /**
  * Gói / biến thể của mẫu xe (ví dụ: 18 chi tiết, 22 chi tiết, Vành loa).
- * Lưu ở meta _skb_goi: danh sách { ten, gia, goc, anh, mo_ta }. Giá "từ" (_skb_gia) tự lấy gói rẻ nhất.
+ * Lưu ở meta _skb_goi: danh sách { ten, gia, goc, anh, mo_ta }. Giá "từ" (_skb_gia) tự lấy gói trọn bộ rẻ nhất.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -24,6 +24,20 @@ function skb_goi( $post_id = 0 ) {
 		);
 	}
 	return $out;
+}
+
+/**
+ * Các gói dùng để tính giá "từ" và khoảng giá: chỉ gói trọn bộ (từ 10 chi tiết) đã có giá, không lấy phụ kiện lẻ
+ * (giọng nói AI, vành loa…). Xe chỉ bán phụ kiện hoặc trọn bộ chưa có giá thì lấy mọi gói có giá. Giữ nguyên khoá mảng.
+ */
+function skb_goi_tinh_gia( $goi ) {
+	$co = array_filter( (array) $goi, function ( $g ) {
+		return $g['gia'] > 0;
+	} );
+	$bo = array_filter( $co, function ( $g ) {
+		return skb_ngu_la_bo( $g['ten'] );
+	} );
+	return $bo ? $bo : $co;
 }
 
 /** 10700000 → "10.700.000đ" */
@@ -56,7 +70,7 @@ function skb_goi_luu( $post_id, $goi ) {
 		skb_cache_xoa();
 	}
 	$min = null;
-	foreach ( $clean as $g ) {
+	foreach ( skb_goi_tinh_gia( $clean ) as $g ) {
 		if ( $g['gia'] > 0 && ( null === $min || $g['gia'] < $min['gia'] ) ) {
 			$min = $g;
 		}
