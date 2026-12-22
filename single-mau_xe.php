@@ -54,7 +54,7 @@ while ( have_posts() ) :
 			<div class="mx-top">
 				<div class="mx-media">
 					<?php if ( $gallery ) : ?>
-						<div class="mx-main"><?php echo wp_get_attachment_image( $gallery[0], 'large', false, array( 'id' => 'mx-main', 'fetchpriority' => 'high' ) ); ?></div>
+						<div class="mx-main<?php echo false !== strpos( (string) wp_get_attachment_url( $gallery[0] ), '/bo-led-noi-that-s2pro-' ) ? ' to' : ''; // 0.27.3: tờ catalog hiện nguyên tờ ?>"><?php echo wp_get_attachment_image( $gallery[0], 'large', false, array( 'id' => 'mx-main', 'fetchpriority' => 'high' ) ); ?></div>
 						<?php if ( count( $gallery ) > 1 ) : ?>
 							<div class="mx-thumbs" role="list">
 								<?php foreach ( $gallery as $i => $aid ) : $full = wp_get_attachment_image_src( $aid, 'large' ); if ( ! $full ) { continue; } ?>

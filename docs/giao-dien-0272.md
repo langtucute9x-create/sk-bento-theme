@@ -29,3 +29,12 @@ Trước khi ghi đè, so từng tệp với mốc `970e7f1`. Giữ `assets/img/
 - Thư viện có 9 tờ mới, mã 1665-1673 (18, 19, 20, 24, 22, 26, 28, 30, 32 chi tiết).
 - Đã thay tờ cũ trong thân bài của 33 xe; trong ảnh gói, album và ảnh đại diện của 44 xe. Tên gói, giá, chữ trong bài giữ nguyên.
 - Hai gói "22 chi tiết" của Santa Fe 2013-2017 và 2017-2019 trước đây gắn nhầm tờ 20 chi tiết, nay đúng tờ 22.
+
+## 0.27.3 (22/12/2026): tờ catalog S2Pro, S3Pro hiện nguyên tờ
+- Khung ảnh lớn ở trang mẫu xe dùng ảnh nguyên tờ (1200x1727) thay cho bản cắt phần trên; khung cao theo ảnh, chú thích nằm dưới ảnh. Ảnh trên xe vẫn giữ khung 4:3.
+- Tệp phải đưa lên: `style.css`, `assets/main.js`, `inc/dung-chung.php`, `single-mau_xe.php`, rồi `functions.php`.
+
+## 0.27.4 (22/12/2026): bảng chữ trong bài viết
+- Bảng có hàng tiêu đề trong bài xe và tin tức có khung, đường kẻ, chữ 14px trên điện thoại. Bảng ghép 2 ảnh (không có tiêu đề) giữ nguyên.
+- Tệp phải đưa lên: `style.css`, rồi `functions.php`.
+- 0.27.5: cột thứ ba chỉ tô nổi trong bài xe (`.dc-xe-bai`), vì bài tin cũ đặt cột SK ở giữa. Bài xe có bảng so sánh 3 cột thì luôn để cột SK sau cùng.

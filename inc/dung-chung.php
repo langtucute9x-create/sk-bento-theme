@@ -675,7 +675,7 @@ function skb_dc_anh_xe( $post_id, $dc ) {
 			$anh = array();
 			foreach ( skb_dc_to_goi() as $k ) {
 				if ( 0 === strpos( $k, $nd . '-' ) ) {
-					$anh[ 'Ảnh catalog ' . skb_dc_ten_kieu( $nd ) . ' ' . (int) substr( $k, strlen( $nd ) + 1 ) . ' chi tiết' ] = $goc . 'goi/' . $k . '-tren.webp';
+					$anh[ 'Ảnh catalog ' . skb_dc_ten_kieu( $nd ) . ' ' . (int) substr( $k, strlen( $nd ) + 1 ) . ' chi tiết' ] = $goc . 'goi/' . $k;
 				}
 			}
 			if ( ! $anh ) {
@@ -686,11 +686,14 @@ function skb_dc_anh_xe( $post_id, $dc ) {
 				esc_attr( $pan ),
 				esc_attr( sprintf( 'Ảnh sản phẩm %s. Ảnh lắp trên %s đang được cập nhật.', skb_dc_ten_kieu( $nd ), skb_ten_xe() ) )
 			);
+			/* 0.27.3 — khung lớn hiện nguyên tờ catalog, ảnh nhỏ dùng bản cắt phần trên cho nhẹ */
 			foreach ( $anh as $ten => $u ) {
+				$la_to = '.webp' !== substr( $u, -5 );
 				printf(
-					'<button type="button" class="mx-th" data-src="%1$s" data-srcset="" aria-label="%2$s"><img src="%1$s" alt="%2$s" loading="lazy" decoding="async"></button>',
-					esc_url( $u ),
-					esc_attr( $ten )
+					'<button type="button" class="mx-th" data-src="%1$s" data-srcset="" aria-label="%2$s"><img src="%3$s" alt="%2$s" loading="lazy" decoding="async"></button>',
+					esc_url( $la_to ? $u . '.webp' : $u ),
+					esc_attr( $ten ),
+					esc_url( $la_to ? $u . '-tren.webp' : $u )
 				);
 			}
 			echo '</div>';

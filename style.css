@@ -1210,8 +1210,22 @@ details.dc-ve.on{border-color:rgba(223,28,78,.55)}
 .mx-main{position:relative}
 .mx-anh-chu{position:absolute;left:10px;right:10px;bottom:10px;margin:0;padding:8px 12px;border-radius:10px;background:rgba(11,11,13,.82);color:var(--soft);font-size:12.5px;line-height:1.45;text-align:center}
 .mx-anh-chu[hidden]{display:none}
+/* 0.27.3 — tờ catalog S2Pro, S3Pro hiện nguyên tờ: khung cao theo ảnh, dòng chú thích nằm dưới ảnh thay vì đè lên */
+.mx-main.to{display:block;aspect-ratio:auto}
+.mx-main.to img{display:block;height:auto;aspect-ratio:1200/1727;background:#fff}
+.mx-main.to .mx-anh-chu{position:static;border-radius:0;background:none}
 .dc-to{display:block;width:100%;max-width:440px;height:auto;margin:18px 0 0;border-radius:14px;background:#fff}
 /* 0.26.3 — tờ ảnh gói S2Pro, S3Pro ở hàng riêng dưới hai cột "Điểm khác biệt" và "Gói N chi tiết gồm" (cột trái không còn khoảng trống dài) */
 .dc-to-k{margin-top:4px}
 .dc-to-k>[hidden]{display:none}
 .dc-to-k .dc-to{margin-top:22px}
+/* 0.27.4 — bảng chữ trong bài viết (bảng có hàng tiêu đề): có khung, đường kẻ, cột cuối nổi hơn; bảng ghép 2 ảnh không có tiêu đề nên giữ nguyên */
+.entry table:has(thead){border-collapse:separate;border-spacing:0;border:1px solid var(--tile-3);border-radius:16px;overflow:hidden;font-size:15px;line-height:1.55;margin:24px 0}
+.entry table:has(thead) th{padding:14px 16px;text-align:left;font-weight:700;color:var(--text);background:var(--tile-2)}
+.entry table:has(thead) td{padding:13px 16px;border-top:1px solid var(--tile-3)}
+.entry table:has(thead) td:first-child{font-weight:600;color:var(--text)}
+.dc-xe-bai table:has(thead) tr>:nth-child(3):last-child{background:rgba(223,28,78,.09);color:var(--text)}
+.entry table:has(thead) tr>:first-child:nth-last-child(3){width:20%!important}
+.entry table:has(thead) tr>:first-child:nth-last-child(2){width:36%!important}
+.entry figcaption{margin-top:8px;font-size:14px;line-height:1.5;color:var(--soft)}
+@media (max-width:640px){.entry table:has(thead){font-size:14px;line-height:1.45}.entry table:has(thead) th,.entry table:has(thead) td{padding:10px 9px}.entry table:has(thead) tr>:first-child:nth-last-child(3){width:23%!important}}

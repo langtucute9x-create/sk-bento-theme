@@ -492,6 +492,15 @@
   }
 })();
 
+/* ===== 0.27.3 — trang mẫu xe: đang xem tờ catalog S2Pro, S3Pro thì khung ảnh cao theo nguyên tờ (lớp .to), ảnh khác giữ khung 4:3 ===== */
+(function () {
+  var m = document.getElementById('mx-main');
+  if (!m || !window.MutationObserver) return;
+  var xem = function () { m.parentNode.classList.toggle('to', /\/dc-2612\/goi\/|\/bo-led-noi-that-s2pro-\d+-chi-tiet/.test(m.getAttribute('src') || '')); };
+  xem();
+  new MutationObserver(xem).observe(m, { attributes: true, attributeFilter: ['src'] });
+})();
+
 /* ===== 0.25.0 — trang mẫu xe: chọn kiểu lắp (Ốp theo xe | S2Pro | S3Pro) — inc/dung-chung.php =====
  * Mỗi thẻ có data-dc-mo = tên khối gói cần mở (data-dc-pan). Đổi thẻ thì: bỏ gói đang chọn, giá về khoảng giá của kiểu đó,
  * phần bài giới thiệu của kiểu đó (data-dc-ve: mở và lên đầu), cột bảng so sánh (data-dc-cot) và bộ ảnh riêng (data-dc-anh) đổi theo.
@@ -515,11 +524,11 @@
   var goc = main ? { src: main.getAttribute('src'), srcset: main.getAttribute('srcset') } : null;
   var thumbs0 = document.querySelector('.mx-media .mx-thumbs:not([data-dc-anh])');
   var cur = function () { return group.querySelector('[aria-pressed="true"]'); };
-  /* 0.26.0 — tờ ảnh của gói dùng chung: chọn gói thì khung ảnh lớn hiện phần trên của tờ ảnh gói đó (các món của gói) */
+  /* 0.26.0 — tờ ảnh của gói dùng chung: chọn gói thì khung ảnh lớn hiện nguyên tờ ảnh gói đó (các món của gói) */
   var toCo = (group.getAttribute('data-dc-to') || '').split(','), toDir = group.getAttribute('data-dc-to-dir') || '';
   var toGoi = function (nd, ct) {
     if (!main || !toDir || toCo.indexOf(nd + '-' + ct) < 0) return;
-    main.removeAttribute('srcset'); main.src = toDir + nd + '-' + ct + '-tren.webp';
+    main.removeAttribute('srcset'); main.src = toDir + nd + '-' + ct + '.webp';
     each(document.querySelectorAll('.mx-th'), function (t) { t.classList.remove('on'); });
     var chu = main.parentNode.querySelector('.mx-anh-chu'); if (chu) chu.hidden = true;
   };
