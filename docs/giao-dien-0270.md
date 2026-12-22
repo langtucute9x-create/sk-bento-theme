@@ -16,5 +16,7 @@ Web đang chạy 0.26.8 (mốc `3d5d38b`), nhánh này đã gộp tới 0.26.9. 
 
 Không có tệp `public_html/llms.txt` thật thì theme trả nội dung; nếu sau này đặt tệp thật ở gốc web, máy chủ sẽ trả tệp đó thay cho theme.
 
+**Đã đưa lên hosting 22/12/2026, 21:00**: cả 3 tệp khớp mã kiểm với mốc `a4e4c05`, đã xoá bộ nhớ đệm, `/llms.txt` chạy. Mẫu xe đầu tiên gắn album và tấm ốp 3D qua REST: Camry (ID 102).
+
 ## Quay lại
 Đưa `functions.php` và `inc/goi-san-pham.php` ở mốc 0.26.8 (`3d5d38b`) lên và xoá `inc/rest-mau-xe.php`.
