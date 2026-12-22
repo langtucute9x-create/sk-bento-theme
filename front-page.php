@@ -72,9 +72,13 @@ elseif ( 'anh' === skb_hero_mode() ) :
 		<p class="feat-d"><?php skb_e( 'Lắp giắc chờ, an toàn điện nguyên bản.' ); ?></p>
 	</div>
 	<div class="feat">
+		<?php if ( $ngoai ) : ?>
 		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
-		<p class="feat-t"><?php echo esc_html( $ngoai ? skb__( 'Đổi màu theo nhạc' ) : 'Giọng nói tiếng Việt' ); ?></p>
-		<p class="feat-d"><?php echo esc_html( $ngoai ? skb__( 'Hiệu ứng nháy theo nhịp nhạc trong xe.' ) : 'Ra lệnh, đèn đổi màu ngay.' ); ?></p>
+		<?php else : ?>
+		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg></span>
+		<?php endif; ?>
+		<p class="feat-t"><?php echo esc_html( $ngoai ? skb__( 'Đổi màu theo nhạc' ) : 'Điều khiển bằng nút bấm' ); ?></p>
+		<p class="feat-d"><?php echo esc_html( $ngoai ? skb__( 'Hiệu ứng nháy theo nhịp nhạc trong xe.' ) : 'Bật, tắt và chỉnh đèn ngay trên xe, không cần mở app.' ); ?></p>
 	</div>
 	<div class="feat">
 		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></span>

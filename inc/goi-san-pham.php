@@ -194,3 +194,269 @@ function skb_goi_muc( $mo_ta ) {
 	return $out;
 }
 
+
+/* ---------- 0.26.1 — REST cho Javis: đọc danh sách gói và gắn ảnh cho từng gói ----------
+ * GET  /wp-json/skb/v1/mau-xe/<id>/goi      → các gói của xe (số thứ tự, tên, giá, ảnh) và kiểu lắp của xe.
+ * POST /wp-json/skb/v1/mau-xe/<id>/goi-anh  { "goi": 2, "ten": "27 Chi tiết", "anh": 1234 }
+ *      → CHỈ đổi ảnh của gói số 2 (anh = ID ảnh trong Thư viện; 0 = bỏ ảnh). Không đụng tên, giá, mô tả.
+ *      "ten" phải khớp tên gói đang lưu (chống gắn nhầm khi thứ tự gói đã đổi).
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+add_action( 'rest_api_init', function () {
+	$quyen = function ( $req ) {
+		$id = (int) $req['id'];
+		return 'mau_xe' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
+	};
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/goi', array(
+		'methods'             => 'GET',
+		'permission_callback' => $quyen,
+		'callback'            => function ( $req ) {
+			$id  = (int) $req['id'];
+			$out = array();
+			foreach ( skb_goi( $id ) as $i => $g ) {
+				$out[] = array(
+					'goi'     => $i + 1,
+					'ten'     => $g['ten'],
+					'gia'     => $g['gia'],
+					'goc'     => $g['goc'],
+					'mo_ta'   => $g['mo_ta'],
+					'anh'     => $g['anh'],
+					'anh_url' => $g['anh'] ? (string) wp_get_attachment_image_url( $g['anh'], 'large' ) : '',
+				);
+			}
+			$dc = function_exists( 'skb_dc_cho_xe' ) ? skb_dc_cho_xe( skb_goi( $id ) ) : null;
+			return array(
+				'id'       => $id,
+				'link'     => get_permalink( $id ),
+				'kieu_lap' => $dc ? ( 'chung' === $dc['kieu'] ? array( 's2pro', 's3pro' ) : array( 'rieng', 's2pro', 's3pro' ) ) : array(),
+				'ghi_chu'  => $dc && 'chung' === $dc['kieu'] ? 'Xe chỉ có dòng dùng chung: ảnh các gói N chi tiết do theme tự lấy, không cần gắn.' : '',
+				'goi'      => $out,
+			);
+		},
+	) );
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/goi-anh', array(
+		'methods'             => 'POST',
+		'permission_callback' => $quyen,
+		'callback'            => function ( $req ) {
+			$id  = (int) $req['id'];
+			$so  = (int) $req->get_param( 'goi' );
+			$ten = trim( (string) $req->get_param( 'ten' ) );
+			$anh = absint( $req->get_param( 'anh' ) );
+			$raw = get_post_meta( $id, '_skb_goi', true );
+			$raw = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+			if ( ! is_array( $raw ) || $so < 1 || ! isset( $raw[ $so - 1 ] ) || ! is_array( $raw[ $so - 1 ] ) ) {
+				return new WP_Error( 'skb_goi', 'Không có gói số này.', array( 'status' => 404 ) );
+			}
+			$dang = isset( $raw[ $so - 1 ]['ten'] ) ? trim( (string) $raw[ $so - 1 ]['ten'] ) : '';
+			if ( '' === $ten || $ten !== $dang ) {
+				return new WP_Error( 'skb_goi_ten', 'Tên gói không khớp gói đang lưu: "' . $dang . '". Đọc lại danh sách gói rồi gửi đúng tên.', array( 'status' => 409 ) );
+			}
+			if ( $anh && ( 'attachment' !== get_post_type( $anh ) || ! wp_attachment_is_image( $anh ) ) ) {
+				return new WP_Error( 'skb_goi_anh', 'ID này không phải ảnh trong Thư viện.', array( 'status' => 400 ) );
+			}
+			$cu                    = isset( $raw[ $so - 1 ]['anh'] ) ? (int) $raw[ $so - 1 ]['anh'] : 0;
+			$raw[ $so - 1 ]['anh'] = $anh;
+			update_post_meta( $id, '_skb_goi', wp_slash( wp_json_encode( array_values( $raw ), JSON_UNESCAPED_UNICODE ) ) );
+			if ( function_exists( 'skb_cache_xoa' ) ) {
+				skb_cache_xoa();
+			}
+			do_action( 'litespeed_purge_post', $id );
+			return array( 'ok' => true, 'id' => $id, 'goi' => $so, 'ten' => $dang, 'anh' => $anh, 'anh_cu' => $cu );
+		},
+	) );
+} );
+
+/* ---------- 0.26.6 — REST cho Javis: gỡ ô "Ốp theo xe" bị xếp nhầm ở xe chỉ dùng chung ----------
+ * POST /wp-json/skb/v1/mau-xe/<id>/go-rieng        → ghi
+ * POST /wp-json/skb/v1/mau-xe/<id>/go-rieng?thu=1  → chạy thử, chỉ trả kết quả, không ghi
+ *
+ * Vì sao không xoá _skb_goi: ở xe chỉ dùng chung, _skb_goi chính là danh sách gói S2Pro (N chi tiết);
+ * skb_dc_cho_xe() rỗng gói thì trả null và trang mất luôn khối S2Pro/S3Pro.
+ * Lỗi thật ở 14 xe (29/11/2026): tên gói gõ chữ "tiết" kiểu dấu tách rời (NFD: ê + dấu sắc riêng),
+ * nên mẫu so khớp "N chi tiết" không nhận, xe bị coi là có ô Ốp theo xe dù giá trùng bảng S2Pro.
+ * Đường này CHỈ chuẩn hoá chữ của tên gói về dạng dấu liền (NFC). Chữ hiện ra trên trang không đổi;
+ * giá, giá gốc, ảnh, mô tả, thứ tự gói và mọi meta khác giữ nguyên.
+ * Chỉ ghi khi sau chuẩn hoá xe khớp hẳn bảng S2Pro (kiểu "chung"). Xe có ô Ốp theo xe thật thì từ chối (409).
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+
+/** Chuẩn hoá chữ về dạng dấu liền (NFC). Không có intl thì ghép tay các chữ hay gặp trong tên gói. */
+function skb_goi_nfc( $s ) {
+	$s = (string) $s;
+	if ( class_exists( 'Normalizer' ) ) {
+		$n = Normalizer::normalize( $s, Normalizer::FORM_C );
+		return false === $n ? $s : $n;
+	}
+	return strtr( $s, array(
+		"e\u{0302}\u{0301}" => 'ế',
+		"E\u{0302}\u{0301}" => 'Ế',
+		"\u{00EA}\u{0301}"  => 'ế',
+		"\u{00CA}\u{0301}"  => 'Ế',
+	) );
+}
+
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/go-rieng', array(
+		'methods'             => 'POST',
+		'permission_callback' => function ( $req ) {
+			return current_user_can( 'edit_post', (int) $req['id'] );
+		},
+		'callback'            => function ( $req ) {
+			$id  = (int) $req['id'];
+			$thu = (bool) $req->get_param( 'thu' );
+			if ( 'mau_xe' !== get_post_type( $id ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Không phải mẫu xe.', array( 'status' => 404 ) );
+			}
+			if ( ! function_exists( 'skb_dc_cho_xe' ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Theme thiếu phần dùng chung (inc/dung-chung.php).', array( 'status' => 500 ) );
+			}
+			$truoc = skb_goi( $id );
+			$dc    = skb_dc_cho_xe( $truoc );
+			if ( ! $truoc || ! $dc || 'chung' === $dc['kieu'] ) {
+				return new WP_Error( 'skb_go_rieng', 'Xe này không có ô Ốp theo xe để gỡ.', array( 'status' => 400, 'goi' => $truoc ) );
+			}
+			$raw = get_post_meta( $id, '_skb_goi', true );
+			$raw = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+			if ( ! is_array( $raw ) ) {
+				return new WP_Error( 'skb_go_rieng', 'Không đọc được dữ liệu gói.', array( 'status' => 500 ) );
+			}
+			$moi  = $raw;
+			$doi  = array();
+			foreach ( $moi as $i => $g ) {
+				if ( is_array( $g ) && isset( $g['ten'] ) ) {
+					$n = skb_goi_nfc( $g['ten'] );
+					if ( $n !== (string) $g['ten'] ) {
+						$doi[]            = $i + 1;
+						$moi[ $i ]['ten'] = $n;
+					}
+				}
+			}
+			// Đọc lại theo đúng cách theme đọc, rồi xếp kiểu lắp.
+			$sau = array();
+			foreach ( $moi as $g ) {
+				$ten = is_array( $g ) && isset( $g['ten'] ) ? trim( (string) $g['ten'] ) : '';
+				if ( '' !== $ten ) {
+					$sau[] = array(
+						'ten'   => $ten,
+						'gia'   => isset( $g['gia'] ) ? max( 0, (int) $g['gia'] ) : 0,
+						'goc'   => isset( $g['goc'] ) ? max( 0, (int) $g['goc'] ) : 0,
+						'anh'   => isset( $g['anh'] ) ? (int) $g['anh'] : 0,
+						'mo_ta' => isset( $g['mo_ta'] ) ? trim( (string) $g['mo_ta'] ) : '',
+					);
+				}
+			}
+			$dc_sau = skb_dc_cho_xe( $sau );
+			$kq     = array(
+				'id'            => $id,
+				'thu'           => $thu,
+				'intl'          => class_exists( 'Normalizer' ),
+				'kieu_truoc'    => array( 'rieng', 's2pro', 's3pro' ),
+				'kieu_sau'      => $dc_sau && 'chung' === $dc_sau['kieu'] ? array( 's2pro', 's3pro' ) : array( 'rieng', 's2pro', 's3pro' ),
+				'goi_doi_chu'   => $doi,
+				'o_rieng_truoc' => $truoc,
+			);
+			if ( ! $dc_sau || 'chung' !== $dc_sau['kieu'] ) {
+				return new WP_Error( 'skb_go_rieng_that', 'Gói của xe không trùng bảng S2Pro (tên, giá bán, giá niêm yết), tức là ô Ốp theo xe thật. Không gỡ; cần người có quyền WP Admin xem lại.', array( 'status' => 409, 'kq' => $kq ) );
+			}
+			if ( $thu ) {
+				return $kq;
+			}
+			update_post_meta( $id, '_skb_goi', wp_slash( wp_json_encode( array_values( $moi ), JSON_UNESCAPED_UNICODE ) ) );
+			if ( function_exists( 'skb_cache_xoa' ) ) {
+				skb_cache_xoa();
+			}
+			do_action( 'litespeed_purge_post', $id );
+			clean_post_cache( $id );
+			$kq['ok']       = true;
+			$kq['goi_sau']  = skb_goi( $id );
+			$kq['kieu_doc'] = 'chung' === ( skb_dc_cho_xe( $kq['goi_sau'] )['kieu'] ?? '' ) ? array( 's2pro', 's3pro' ) : array( 'rieng', 's2pro', 's3pro' );
+			return $kq;
+		},
+	) );
+} );
+
+/* ---------- 0.26.9 — REST cho Javis: đọc và gắn bộ ảnh theo kiểu lắp ----------
+ * GET  /wp-json/skb/v1/mau-xe/<id>/album
+ *      → { rieng: [ID...], s2pro: [...], s3pro: [...] } (rieng = bộ ảnh chính _skb_gallery, tức thẻ "Ốp theo xe").
+ * POST /wp-json/skb/v1/mau-xe/<id>/album  { "kieu": "s2pro", "anh": [1204, 226, 1202] }
+ *      → thay TOÀN BỘ bộ ảnh của một kiểu lắp, giữ đúng thứ tự gửi lên. "anh": [] = bỏ hết ảnh của kiểu đó.
+ *      Thêm "thu": 1 để chạy thử (chỉ trả kết quả, không ghi).
+ *      Trả "anh_cu" (danh sách cũ) để quay lại được: gửi lại đúng danh sách đó.
+ * Ghi đúng các meta mà hộp "Bộ ảnh" và hộp "Dòng dùng chung" trong trang sửa xe đang dùng, nên người sửa tay vẫn thấy và sửa được như cũ.
+ * Không đụng gói, giá, ảnh gói, nội dung hay meta khác.
+ * Quyền: người sửa được mẫu xe đó (Biên tập viên trở lên). */
+function skb_album_meta_key( $kieu ) {
+	$map = array(
+		'rieng' => '_skb_gallery',
+		's2pro' => '_skb_dc_anh_s2pro',
+		's3pro' => '_skb_dc_anh_s3pro',
+	);
+	return $map[ $kieu ] ?? '';
+}
+
+function skb_album_doc( $id, $kieu ) {
+	$ids = array_map( 'absint', explode( ',', (string) get_post_meta( $id, skb_album_meta_key( $kieu ), true ) ) );
+	return array_values( array_filter( $ids ) );
+}
+
+add_action( 'rest_api_init', function () {
+	$quyen = function ( $req ) {
+		$id = (int) $req['id'];
+		return 'mau_xe' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
+	};
+	register_rest_route( 'skb/v1', '/mau-xe/(?P<id>\d+)/album', array(
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id  = (int) $req['id'];
+				$out = array( 'id' => $id, 'link' => get_permalink( $id ) );
+				foreach ( array( 'rieng', 's2pro', 's3pro' ) as $k ) {
+					$out[ $k ] = skb_album_doc( $id, $k );
+				}
+				return $out;
+			},
+		),
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => $quyen,
+			'callback'            => function ( $req ) {
+				$id   = (int) $req['id'];
+				$kieu = (string) $req->get_param( 'kieu' );
+				$key  = skb_album_meta_key( $kieu );
+				if ( '' === $key ) {
+					return new WP_Error( 'skb_album_kieu', 'Kiểu lắp phải là "rieng", "s2pro" hoặc "s3pro".', array( 'status' => 400 ) );
+				}
+				$anh = $req->get_param( 'anh' );
+				if ( is_string( $anh ) ) {
+					$anh = '' === trim( $anh ) ? array() : explode( ',', $anh );
+				}
+				if ( ! is_array( $anh ) ) {
+					return new WP_Error( 'skb_album_anh', 'Thiếu danh sách ảnh ("anh": [ID, ...]).', array( 'status' => 400 ) );
+				}
+				$ids = array_values( array_unique( array_filter( array_map( 'absint', $anh ) ) ) );
+				if ( count( $ids ) > 30 ) {
+					return new WP_Error( 'skb_album_nhieu', 'Tối đa 30 ảnh cho một kiểu lắp.', array( 'status' => 400 ) );
+				}
+				foreach ( $ids as $aid ) {
+					if ( 'attachment' !== get_post_type( $aid ) || ! wp_attachment_is_image( $aid ) ) {
+						return new WP_Error( 'skb_album_sai', 'ID ' . $aid . ' không phải ảnh trong Thư viện.', array( 'status' => 400 ) );
+					}
+				}
+				$cu = skb_album_doc( $id, $kieu );
+				$kq = array( 'ok' => true, 'id' => $id, 'kieu' => $kieu, 'anh' => $ids, 'anh_cu' => $cu, 'thu' => (bool) $req->get_param( 'thu' ) );
+				if ( $kq['thu'] ) {
+					return $kq;
+				}
+				if ( $ids ) {
+					update_post_meta( $id, $key, implode( ',', $ids ) );
+				} else {
+					delete_post_meta( $id, $key );
+				}
+				if ( function_exists( 'skb_cache_xoa' ) ) {
+					skb_cache_xoa();
+				}
+				do_action( 'litespeed_purge_post', $id );
+				return $kq;
+			},
+		),
+	) );
+} );

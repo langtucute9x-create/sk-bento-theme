@@ -100,6 +100,29 @@ function skb_dc_ghi_goi( $goi ) {
 }
 
 /**
+ * Đưa tên gói về dạng dấu liền (NFC) trước khi so mẫu.
+ * Tên gõ từ một số bộ gõ/bảng tính bị tách dấu (ví dụ "tiết" = "ti" + "ê" + dấu sắc rời),
+ * nên mẫu 'chi\s*tiết' không khớp và xe bị xếp nhầm sang "có Ốp theo xe".
+ */
+function skb_dc_nfc( $s ) {
+	$s = (string) $s;
+	if ( function_exists( 'skb_ngu_nfc' ) ) {
+		return skb_ngu_nfc( $s ); // inc/da-ngu.php: Normalizer, không có thì bảng đủ dấu tiếng Việt
+	}
+	if ( class_exists( 'Normalizer' ) ) {
+		$n = Normalizer::normalize( $s, Normalizer::FORM_C );
+		if ( is_string( $n ) ) {
+			return $n;
+		}
+	}
+	return str_replace(
+		array( "e\u{0302}\u{0301}", "E\u{0302}\u{0301}", "\u{00EA}\u{0301}", "\u{00CA}\u{0301}" ),
+		array( "\u{1EBF}", "\u{1EBE}", "\u{1EBF}", "\u{1EBE}" ),
+		$s
+	);
+}
+
+/**
  * Xe này hiện dòng dùng chung kiểu nào?
  * Trả về null (không hiện), hoặc array( 'kieu' => 'ca-hai' | 'chung', 'loai' => các loại lấy từ bảng chung ).
  */
@@ -116,7 +139,8 @@ function skb_dc_cho_xe( $goi ) {
 	$trung = 0;
 	$so    = array();
 	foreach ( $goi as $i => $g ) {
-		if ( ! preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) ) {
+		$ten = skb_dc_nfc( $g['ten'] );
+		if ( ! preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $ten, $m ) ) {
 			continue;
 		}
 		$ct = (int) $m[1];
@@ -125,7 +149,7 @@ function skb_dc_cho_xe( $goi ) {
 		}
 		$lon++;
 		$so[ $i + 1 ] = $ct;
-		$ten_tron = (bool) preg_match( '/^\s*\d+\s*chi\s*tiết\s*$/iu', $g['ten'] );
+		$ten_tron = (bool) preg_match( '/^\s*\d+\s*chi\s*tiết\s*$/iu', $ten );
 		if ( $ten_tron && isset( $s2[ $ct ] ) && (int) $g['gia'] === $s2[ $ct ][1] && (int) $g['goc'] === $s2[ $ct ][2] ) {
 			$trung++;
 		}
@@ -269,11 +293,66 @@ function skb_dc_tu_xe( $goi, $gp ) {
 			continue;
 		}
 		$all[] = $ban;
-		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) && (int) $m[1] >= 10 ) {
+		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
 			$lon[] = $ban;
 		}
 	}
 	return $lon ? min( $lon ) : ( $all ? min( $all ) : 0 );
+}
+
+/**
+ * 0.26.8 — đếm gói của xe đúng như ô chọn gói đang hiện: số chi tiết của từng gói từ 10 chi tiết (giữ thứ tự)
+ * và số phụ kiện lẻ (gói dưới 10 chi tiết hoặc không ghi "N chi tiết"). Không đổi dữ liệu gói.
+ */
+function skb_dc_dem_xe( $goi ) {
+	$ct = array();
+	$le = 0;
+	foreach ( $goi as $g ) {
+		if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', skb_dc_nfc( $g['ten'] ), $m ) && (int) $m[1] >= 10 ) {
+			$ct[] = (int) $m[1];
+		} else {
+			$le++;
+		}
+	}
+	return array( $ct, $le );
+}
+
+/** 0.26.8 — dòng "Các gói" của bảng so sánh: "1 gói, 18 chi tiết" | "2 gói, 18 và 22 chi tiết" | "4 gói, 18 đến 24 chi tiết" (+ ", thêm N phụ kiện lẻ") */
+function skb_dc_cau_goi( $ct, $le = 0 ) {
+	$n = count( $ct );
+	$u = array_values( array_unique( array_map( 'intval', $ct ) ) );
+	sort( $u );
+	$s = '';
+	if ( 1 === count( $u ) ) {
+		$s = $n . ' gói, ' . $u[0] . ' chi tiết';
+	} elseif ( 2 === count( $u ) ) {
+		$s = $n . ' gói, ' . $u[0] . ' và ' . $u[1] . ' chi tiết';
+	} elseif ( $u ) {
+		$s = $n . ' gói, ' . min( $u ) . ' đến ' . max( $u ) . ' chi tiết';
+	}
+	if ( $le ) {
+		$s .= ( '' === $s ? '' : ', thêm ' ) . $le . ' phụ kiện lẻ';
+	}
+	return $s;
+}
+
+/** 0.26.8 — dòng "Các món khác" của bảng so sánh theo đúng các gói có trên trang (yên ngựa, vành loa chỉ ghi khi có gói chứa món đó) */
+function skb_dc_mon_khac( $ct ) {
+	$tp   = skb_dc_thanh_phan();
+	$biet = false;
+	$yen  = false;
+	$vanh = false;
+	foreach ( $ct as $c ) {
+		if ( isset( $tp[ (int) $c ] ) ) {
+			$biet = true;
+			$yen  = $yen || $tp[ (int) $c ][2] > 0;
+			$vanh = $vanh || $tp[ (int) $c ][3] > 0;
+		}
+	}
+	if ( ! $biet ) {
+		return 'Taplo, yên ngựa, vành loa, đèn gầm, tay mở cửa, hộc để cốc';
+	}
+	return implode( ', ', array_merge( array( 'Taplo' ), $yen ? array( 'yên ngựa' ) : array(), $vanh ? array( 'vành loa' ) : array(), array( 'đèn gầm', 'tay mở cửa', 'hộc để cốc' ) ) );
 }
 
 /** 4800000 → "4,8 tr" (dùng trên thẻ kiểu lắp) */
@@ -409,7 +488,7 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 	echo '<section class="dc-duoi" aria-label="Các kiểu lắp cho xe này">' . "\n";
 	/* 0.26.0 — bài giới thiệu chia theo kiểu lắp: mỗi kiểu một phần <details>, tất cả in sẵn trong HTML.
 	   Phần của kiểu đang chọn mở và đứng đầu (script đổi open + order); các phần khác thu gọn, bấm tiêu đề là mở. */
-	printf( '<p class="dc-bai-gt">%s</p>', esc_html( sprintf( 'Phần giới thiệu bên dưới chia theo %d kiểu lắp của %s. Phần của kiểu anh chị đang chọn được mở sẵn; bấm vào tên kiểu khác để xem thêm.', count( $kieu ), $xe ) ) );
+	printf( '<p class="dc-bai-gt">%s</p>', esc_html( sprintf( 'Phần giới thiệu bên dưới chia theo %d kiểu lắp của %s. Phần của kiểu anh chị đang chọn được mở sẵn; bấm vào tên kiểu khác để xem thêm. Bài giới thiệu về xe nằm ngay dưới các phần này.', count( $kieu ), $xe ) ) );
 	echo '<div class="dc-bai">' . "\n";
 	$thu = 0;
 	foreach ( $kieu as $pan => $nd ) {
@@ -426,11 +505,38 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 		foreach ( skb_dc_diem( $nd ) as $d ) {
 			echo '<li>' . esc_html( $d ) . '</li>';
 		}
-		echo '</ul></div>';
+		echo '</ul>';
+		/* 0.26.2 — đoạn riêng của S2Pro, S3Pro trên xe này (khung "Dòng dùng chung trên xe này") nằm ngay dưới "Điểm khác biệt", trong cột trái */
+		if ( 'rieng' !== $nd ) {
+			$chu = $dau ? '' : trim( (string) get_post_meta( get_the_ID(), '_skb_dc_chu_' . $nd, true ) );
+			if ( '' !== $chu ) {
+				echo '<div class="entry dc-ve-chu">';
+				foreach ( preg_split( '/\R{2,}/u', $chu ) as $doan ) {
+					if ( '' !== trim( $doan ) ) {
+						echo '<p>' . nl2br( esc_html( trim( $doan ) ) ) . '</p>';
+					}
+				}
+				echo '</div>';
+			}
+		}
+		echo '</div>';
+		$to_anh = ''; // 0.26.3: tờ ảnh gói in thành hàng riêng dưới hai cột (trước nằm trong cột phải, làm cột trái "Điểm khác biệt" trống một khoảng dài)
 		if ( 'rieng' !== $nd ) {
 			echo '<div>';
 			$dau_goi = true;
-			foreach ( $bang[ $nd ]['goi'] as $g ) {
+			/* 0.26.8 — xe chỉ dùng chung: phần S2Pro chỉ in danh sách món (và tờ ảnh) của các gói xe thật có trong ô chọn,
+			   không in sẵn cả 8 gói của bảng chung (Google và AI đọc được cả phần đang ẩn). */
+			$ds_goi = $bang[ $nd ]['goi'];
+			if ( 'rieng' === $pan && ! empty( $dc['so'] ) ) {
+				$co_ct  = array_map( 'intval', array_values( $dc['so'] ) );
+				$ds_goi = array_values( array_filter( $ds_goi, function ( $g ) use ( $co_ct ) {
+					return in_array( (int) $g[0], $co_ct, true );
+				} ) );
+				if ( ! $ds_goi ) {
+					$ds_goi = $bang[ $nd ]['goi'];
+				}
+			}
+			foreach ( $ds_goi as $g ) {
 				$mon = skb_dc_mon( $nd, (int) $g[0] );
 				if ( ! $mon ) {
 					continue;
@@ -441,8 +547,11 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 				}
 				echo '</ul>';
 				if ( in_array( $nd . '-' . (int) $g[0], skb_dc_to_goi(), true ) ) {
-					printf(
-						'<img class="dc-to" src="%s" alt="%s" width="800" height="1152" loading="lazy" decoding="async">',
+					$to_anh .= sprintf(
+						'<div data-dc-tp-anh="%s-%d"%s><img class="dc-to" src="%s" alt="%s" width="800" height="1152" loading="lazy" decoding="async"></div>',
+						esc_attr( $nd ),
+						(int) $g[0],
+						$dau_goi ? '' : ' hidden',
 						esc_url( get_template_directory_uri() . '/assets/img/dc/goi/' . $nd . '-' . (int) $g[0] . '.webp' ),
 						esc_attr( sprintf( 'Các món trong gói %s %d chi tiết', $bang[ $nd ]['ten'], (int) $g[0] ) )
 					);
@@ -455,21 +564,10 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 			echo '<div><h3>Các món trong gói</h3><p class="dc-chu">Chọn một gói ở trên để xem danh sách các món đi kèm của gói đó.</p></div>';
 		}
 		echo '</div>';
-		/* Chữ riêng của kiểu này trên xe này: phần đầu là bài viết của xe; S2Pro, S3Pro là đoạn ngắn nhập ở khung "Dòng dùng chung trên xe này" */
-		if ( $dau && '' !== trim( (string) $bai ) ) {
-			echo '<div class="entry mx-desc dc-ve-bai">' . $bai . '</div>'; // phpcs:ignore -- đã qua bộ lọc the_content
+		if ( '' !== $to_anh ) {
+			echo '<div class="dc-to-k">' . $to_anh . '</div>'; // phpcs:ignore -- đã escape từng phần ở trên
 		}
 		if ( 'rieng' !== $nd ) {
-			$chu = $dau ? '' : trim( (string) get_post_meta( get_the_ID(), '_skb_dc_chu_' . $nd, true ) );
-			if ( '' !== $chu ) {
-				echo '<div class="entry dc-ve-chu">';
-				foreach ( preg_split( '/\R{2,}/u', $chu ) as $doan ) {
-					if ( '' !== trim( $doan ) ) {
-						echo '<p>' . nl2br( esc_html( trim( $doan ) ) ) . '</p>';
-					}
-				}
-				echo '</div>';
-			}
 			printf(
 				'<p class="dc-ve-them">%s <a class="cat-link" href="%s" target="_blank" rel="noopener">Xem dòng Dùng chung trên catalog <span aria-hidden="true">↗</span><span class="sr-only"> (mở catalog ở tab mới)</span></a></p>',
 				esc_html( sprintf( '%s giống nhau ở mọi dòng xe: cùng các món, cùng giá, cùng bảo hành 24 tháng.', $bang[ $nd ]['ten'] ) ),
@@ -481,28 +579,46 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 	}
 	echo '</div>' . "\n";
 
+	/* 0.26.2 — bài viết của xe nằm ngoài các phần <details>, luôn hiện (trước đây nằm trong phần của kiểu đầu tiên nên bị thu gọn khi khách chọn S2Pro, S3Pro) */
+	if ( '' !== trim( (string) $bai ) ) {
+		echo '<div class="entry mx-desc dc-xe-bai">' . $bai . '</div>' . "\n"; // phpcs:ignore -- đã qua bộ lọc the_content
+	}
+
 	/* Bảng so sánh: chữ thật, luôn hiện */
-	$cot = array();
+	$cot    = array();
+	$mon_s2 = null;
 	foreach ( $kieu as $pan => $nd ) {
 		if ( 'rieng' === $nd ) {
-			$n     = 0;
-			foreach ( $goi as $g ) {
-				if ( preg_match( '/^\s*(\d+)\s*chi\s*tiết/iu', $g['ten'], $m ) && (int) $m[1] >= 10 ) {
-					$n++;
+			/* 0.26.8 — số gói khớp ô chọn gói: gói từ 10 chi tiết đếm là gói, các món còn lại ghi "thêm N phụ kiện lẻ" (trước chỉ ghi số gói lớn) */
+			list( $ct_x, $le_x ) = skb_dc_dem_xe( $goi );
+			$n_x                 = count( $ct_x );
+			$cot[ $pan ]         = array( 'Ốp theo xe', 'Riêng ' . $xe, 'Tấm ốp thay đúng vị trí ốp zin của xe', 'Theo từng gói của xe', $n_x ? $n_x . ' gói' . ( $le_x ? ', thêm ' . $le_x . ' phụ kiện lẻ' : '' ) : count( $goi ) . ' gói', skb_dc_tu_xe( $goi, $gp ) );
+		} else {
+			/* 0.26.8 — xe chỉ dùng chung: cột S2Pro (khối 'rieng') là chính các gói đang nhập ở xe, nên số gói, khoảng chi tiết
+			   và các món phải đếm từ các gói đó (khớp ô chọn gói trên trang), không lấy câu mặc định 8 gói của bảng chung. */
+			$le = 0;
+			$ct = array();
+			if ( 'rieng' === $pan ) {
+				list( $ct, $le ) = skb_dc_dem_xe( $goi );
+			}
+			if ( ! $ct ) {
+				$le = 0;
+				foreach ( $bang[ $nd ]['goi'] as $g ) {
+					$ct[] = (int) $g[0];
 				}
 			}
-			$cot[ $pan ] = array( 'Ốp theo xe', 'Riêng ' . $xe, 'Tấm ốp thay đúng vị trí ốp zin của xe', 'Theo từng gói của xe', ( $n ? $n : count( $goi ) ) . ' gói', skb_dc_tu_xe( $goi, $gp ) );
-		} else {
-			$ct = array();
-			foreach ( $bang[ $nd ]['goi'] as $g ) {
-				$ct[] = (int) $g[0];
+			$mon = skb_dc_mon_khac( $ct );
+			if ( 's3pro' === $nd ) {
+				$mon = ( null !== $mon_s2 && $mon === $mon_s2 ) ? 'Giống S2Pro' : $mon;
+			} else {
+				$mon_s2 = $mon;
 			}
 			$cot[ $pan ] = array(
 				$bang[ $nd ]['ten'],
 				'Mọi dòng xe',
 				's3pro' === $nd ? 'Thanh LED họa tiết chấm sao, 2 dài và 2 ngắn' : 'Dây LED vỏ đen dài 90 cm, tắt đèn không lộ',
-				's3pro' === $nd ? 'Giống S2Pro' : 'Taplo, yên ngựa, vành loa, đèn gầm, tay mở cửa, hộc để cốc',
-				count( $ct ) . ' gói, ' . min( $ct ) . ' đến ' . max( $ct ) . ' chi tiết',
+				$mon,
+				skb_dc_cau_goi( $ct, $le ),
 				'rieng' === $pan ? skb_dc_tu_xe( $goi, $gp ) : skb_dc_tu( $nd ),
 			);
 		}
@@ -674,6 +790,21 @@ add_action( 'save_post_mau_xe', function ( $post_id ) {
 		} else {
 			delete_post_meta( $post_id, '_skb_dc_chu_' . $k );
 		}
+	}
+} );
+
+/* 0.26.1 — đoạn giới thiệu S2Pro, S3Pro riêng từng xe: đọc và ghi được qua REST (trường meta của mẫu xe) để Javis viết */
+add_action( 'init', function () {
+	foreach ( array( 's2pro', 's3pro' ) as $k ) {
+		register_post_meta( 'mau_xe', '_skb_dc_chu_' . $k, array(
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'auth_callback'     => function () {
+				return current_user_can( 'edit_posts' );
+			},
+		) );
 	}
 } );
 
