@@ -47,14 +47,7 @@ elseif ( 'anh' === skb_hero_mode() ) :
 				<a class="btn btn-ghost btn-lg" href="<?php echo esc_url( $activate ); ?>">Kích hoạt sản phẩm</a>
 			<?php endif; ?>
 		</div>
-		<div class="led-pick" role="group" aria-label="<?php echo esc_attr( skb__( 'Thử màu đèn LED' ) ); ?>">
-			<span><?php skb_e( 'Thử màu đèn' ); ?></span>
-			<button type="button" class="led-swatch" data-led="rainbow" aria-pressed="true" aria-label="<?php echo esc_attr( skb__( 'Đa sắc' ) ); ?>" style="background:conic-gradient(#F49B3F,#DF1C4E,#8B2BB8,#3FA9FF,#F49B3F)"></button>
-			<button type="button" class="led-swatch" data-led="tim" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Tím' ) ); ?>" style="background:#9B3CFF"></button>
-			<button type="button" class="led-swatch" data-led="xanh" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Xanh dương' ) ); ?>" style="background:#2F7BFF"></button>
-			<button type="button" class="led-swatch" data-led="do" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Đỏ' ) ); ?>" style="background:#FF2D55"></button>
-			<button type="button" class="led-swatch" data-led="trang" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Trắng ấm' ) ); ?>" style="background:#FFE9D0"></button>
-		</div>
+	</div>
 	</div>
 </section>
 

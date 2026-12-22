@@ -1,10 +1,10 @@
 <?php
 /**
- * Tấm ốp theo từng mẫu xe (0.22.0) và thử màu đèn trên ảnh sản phẩm (0.23.0).
+ * Tấm ốp theo từng mẫu xe (0.22.0). Phần thử màu đèn đã bỏ ở 0.27.2.
  * - Meta _skb_tam_op của mẫu xe: danh sách ID ảnh tấm ốp ĐÃ TÁCH NỀN, cách nhau bởi dấu phẩy.
  * - Đầu trang chủ: mỗi lượt hiện bộ tấm ốp của một mẫu xe, kèm tên xe và liên kết tới mẫu đó.
  *   Chưa mẫu xe nào có tấm ốp thì đầu trang giữ cách cũ (Giao diện › Tấm ốp đầu trang).
- * - Trang mẫu xe: khối "Bộ tấm ốp" của riêng xe đó, ở cột ảnh ngay dưới hàng thử màu (0.23.1; điện thoại: ngay sau phần giá và nút đặt lịch).
+ * - Trang mẫu xe: khối "Bộ tấm ốp" của riêng xe đó, ở cột ảnh ngay dưới bộ ảnh (0.23.1; điện thoại: ngay sau phần giá và nút đặt lịch).
  * Phần chuyển động nằm ở assets/hero-anh.js.
  */
 
@@ -220,22 +220,6 @@ function skb_op_chu_thich( $xe ) {
 	echo '</div>' . "\n";
 }
 
-/** Nút thử màu đèn (dùng chung đầu trang chủ và trang mẫu xe) */
-function skb_op_thu_mau() {
-	$mau = array(
-		'rainbow' => array( 'Đa sắc', 'conic-gradient(#F49B3F,#DF1C4E,#8B2BB8,#3FA9FF,#F49B3F)' ),
-		'tim'     => array( 'Tím', '#9B3CFF' ),
-		'xanh'    => array( 'Xanh dương', '#2F7BFF' ),
-		'do'      => array( 'Đỏ', '#FF2D55' ),
-		'trang'   => array( 'Trắng ấm', '#FFE9D0' ),
-	);
-	printf( '<div class="led-pick" role="group" aria-label="%s"><span>%s</span>', esc_attr( skb__( 'Thử màu đèn LED' ) ), esc_html( skb__( 'Thử màu đèn' ) ) );
-	foreach ( $mau as $k => $m ) {
-		printf( '<button type="button" class="led-swatch" data-led="%s" aria-pressed="%s" aria-label="%s" style="background:%s"></button>', esc_attr( $k ), 'rainbow' === $k ? 'true' : 'false', esc_attr( skb__( $m[0] ) ), esc_attr( $m[1] ) );
-	}
-	echo '</div>' . "\n";
-}
-
 /** Khối "Bộ tấm ốp" ở trang mẫu xe (chỉ khi xe có từ 2 tấm ốp) */
 function skb_op_khoi_mau_xe( $post_id ) {
 	$bo = skb_op_bo_xe( $post_id );
@@ -247,139 +231,7 @@ function skb_op_khoi_mau_xe( $post_id ) {
 	printf( '<h2 id="mx-op-t">%s</h2>' . "\n", esc_html( sprintf( skb__( 'Bộ tấm ốp của %s' ), $ten ) ) );
 	skb_op_svg();
 	skb_op_san_khau( array( array( 't' => $ten, 'u' => get_permalink( $post_id ), 's' => $bo ) ) );
-	skb_op_thu_mau();
 	echo '</section>' . "\n";
-}
-
-/**
- * 0.25.3 — Chỉ bật hàng "Thử màu đèn" ở những xe có PHẦN LỚN ảnh thử màu được (chủ chốt 27/11/2026).
- * Máy chủ xem ảnh nhỏ (thumbnail) của từng ảnh trong bộ ảnh, dùng cùng cách tính với assets/main.js: ảnh có vùng đèn LED
- * một màu đủ rõ thì tính là thử được. Từ một nửa số ảnh trở lên thử được thì xe đó có hàng nút; còn lại bỏ hẳn hàng này.
- * Kết quả lưu ở meta _skb_thu_mau ("<mã bộ ảnh>:<số ảnh được>/<tổng>"), tự tính lại khi bộ ảnh đổi.
- * Máy chủ không đọc được ảnh (thiếu GD/WebP) thì coi như bật, giữ cách cũ.
- */
-function skb_op_thu_mau_duoc( $post_id, $ids ) {
-	$ids = array_values( array_filter( array_map( 'absint', (array) $ids ) ) );
-	if ( ! $ids ) {
-		return false;
-	}
-	if ( ! function_exists( 'imagecreatefromstring' ) || ! function_exists( 'imagecopyresampled' ) ) {
-		return true;
-	}
-	$ids = array_slice( $ids, 0, 30 );
-	$ma  = substr( md5( implode( ',', $ids ) ), 0, 10 );
-	$luu = (string) get_post_meta( $post_id, '_skb_thu_mau', true );
-	if ( preg_match( '/^([0-9a-f]{10}):(\d+)\/(\d+)$/', $luu, $m ) && $m[1] === $ma ) {
-		return (int) $m[3] > 0 && (int) $m[2] * 2 >= (int) $m[3];
-	}
-	$duoc = 0;
-	$tong = 0;
-	foreach ( $ids as $id ) {
-		$kq = skb_op_anh_mot_mau( $id );
-		if ( null === $kq ) {
-			continue; // không đọc được ảnh này: không tính
-		}
-		$tong++;
-		if ( $kq ) {
-			$duoc++;
-		}
-	}
-	if ( ! $tong ) {
-		return true; // không đọc được ảnh nào: giữ cách cũ, không lưu
-	}
-	update_post_meta( $post_id, '_skb_thu_mau', $ma . ':' . $duoc . '/' . $tong );
-	return $duoc * 2 >= $tong;
-}
-
-/** Ảnh có vùng đèn LED một màu đủ rõ không? true / false, hoặc null khi không đọc được ảnh */
-function skb_op_anh_mot_mau( $id ) {
-	$file = get_attached_file( $id );
-	if ( ! $file ) {
-		return null;
-	}
-	$meta = wp_get_attachment_metadata( $id );
-	foreach ( array( 'thumbnail', 'medium' ) as $co ) {
-		if ( ! empty( $meta['sizes'][ $co ]['file'] ) ) {
-			$nho = dirname( $file ) . '/' . $meta['sizes'][ $co ]['file'];
-			if ( is_readable( $nho ) ) {
-				$file = $nho;
-				break;
-			}
-		}
-	}
-	if ( ! is_readable( $file ) || filesize( $file ) > 3 * 1024 * 1024 ) {
-		return null;
-	}
-	$goc = @imagecreatefromstring( (string) file_get_contents( $file ) ); // phpcs:ignore
-	if ( ! $goc ) {
-		return null;
-	}
-	$n  = 32;
-	$im = imagecreatetruecolor( $n, $n );
-	imagecopyresampled( $im, $goc, 0, 0, 0, 0, $n, $n, imagesx( $goc ), imagesy( $goc ) );
-	imagedestroy( $goc );
-	$bins = array_fill( 0, 36, 0.0 );
-	$sum  = 0.0;
-	$px   = 0;
-	for ( $y = 0; $y < $n; $y++ ) {
-		for ( $x = 0; $x < $n; $x++ ) {
-			$c  = imagecolorat( $im, $x, $y );
-			$r  = ( ( $c >> 16 ) & 255 ) / 255;
-			$g  = ( ( $c >> 8 ) & 255 ) / 255;
-			$b  = ( $c & 255 ) / 255;
-			$mx = max( $r, $g, $b );
-			$df = $mx - min( $r, $g, $b );
-			if ( $mx < 0.32 || $df / $mx < 0.5 ) {
-				continue;
-			}
-			if ( $mx === $r ) {
-				$h = fmod( ( $g - $b ) / $df, 6 );
-			} elseif ( $mx === $g ) {
-				$h = ( $b - $r ) / $df + 2;
-			} else {
-				$h = ( $r - $g ) / $df + 4;
-			}
-			$h = fmod( $h * 60 + 360, 360 );
-			$w = $df; // = độ đậm màu × độ sáng
-			$bins[ ( (int) floor( $h / 10 ) ) % 36 ] += $w;
-			$sum += $w;
-			$px++;
-		}
-	}
-	imagedestroy( $im );
-	if ( $px / ( $n * $n ) < 0.025 || $sum <= 0 ) {
-		return false;
-	}
-	$best = 0.0;
-	for ( $k = 0; $k < 36; $k++ ) {
-		$v = $bins[ ( $k + 35 ) % 36 ] + $bins[ $k ] + $bins[ ( $k + 1 ) % 36 ];
-		if ( $v > $best ) {
-			$best = $v;
-		}
-	}
-	return $best / $sum >= 0.5;
-}
-
-/**
- * 0.23.0 — Thử màu đèn ngay trên ảnh sản phẩm (trang mẫu xe).
- * In sẵn nhưng ẩn; assets/main.js chỉ hiện khi ảnh đang xem có vùng đèn LED một màu rõ ràng, rồi xoay sắc màu của ảnh
- * từ màu đèn trong ảnh sang màu khách chọn. Đây là mô phỏng trên ảnh, không phải ảnh chụp từng màu.
- */
-function skb_op_thu_mau_anh() {
-	$mau = array(
-		''    => array( 'Ảnh gốc', 'conic-gradient(#F49B3F,#DF1C4E,#8B2BB8,#3FA9FF,#F49B3F)' ),
-		'0'   => array( 'Đỏ', '#FF2D3D' ),
-		'28'  => array( 'Cam', '#FF8A1F' ),
-		'125' => array( 'Xanh lá', '#22D36B' ),
-		'215' => array( 'Xanh dương', '#2F7BFF' ),
-		'278' => array( 'Tím', '#9B3CFF' ),
-	);
-	// Không có "Trắng ấm": xoay sắc màu không mô phỏng được ánh trắng (thử thật thì ảnh trông như tắt đèn).
-	printf( '<div class="mx-mau" hidden><div class="mx-mau-row" role="group" aria-label="%s"><span>%s</span>', esc_attr( skb__( 'Thử màu đèn LED' ) ), esc_html( skb__( 'Thử màu đèn' ) ) );
-	foreach ( $mau as $h => $m ) {
-		printf( '<button type="button" class="led-swatch" data-h="%s" aria-pressed="%s" aria-label="%s" style="background:%s"></button>', esc_attr( (string) $h ), '' === (string) $h ? 'true' : 'false', esc_attr( skb__( $m[0] ) ), esc_attr( $m[1] ) );
-	}
-	printf( '</div><p class="mx-mau-note">%s</p></div>' . "\n", esc_html( skb__( 'Màu mô phỏng trên ảnh thật. Màu thực tế bạn chọn trong app.' ) ) );
 }
 
 /* Trang mẫu xe có tấm ốp cũng nạp script chuyển động (trang chủ đã nạp ở functions.php) */

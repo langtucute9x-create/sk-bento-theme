@@ -309,16 +309,9 @@ html,body{overflow-x:clip}
 .has-3d .hero2-shade{background:linear-gradient(90deg,rgba(11,11,13,.8) 0%,rgba(11,11,13,.25) 38%,rgba(11,11,13,0) 58%),linear-gradient(0deg,var(--bg) 0%,rgba(11,11,13,0) 28%)}
 .hero2-inner{z-index:2;pointer-events:none}
 .hero2-inner a,.hero2-inner button,.hero2-inner .tim-xe{pointer-events:auto}
-.led-pick{display:none;margin-top:28px;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
-.has-3d .led-pick{display:flex}
-.led-pick span{margin-right:4px}
-.led-swatch{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.22);padding:0;cursor:pointer;transition:transform .2s,border-color .2s}
-.led-swatch:hover{transform:scale(1.08)}
-.led-swatch[aria-pressed="true"]{border-color:var(--white);box-shadow:0 0 0 4px rgba(255,255,255,.12)}
 @media (max-width:760px){
   .has-3d .hero2-shade{background:linear-gradient(0deg,var(--bg) 0%,rgba(11,11,13,.85) 38%,rgba(11,11,13,0) 62%)}
   .hero2.has-3d{min-height:100svh}
-  .led-pick{margin-top:20px;flex-wrap:wrap}
 }
 
 /* 3d-tablet */
@@ -330,7 +323,6 @@ html,body{overflow-x:clip}
 .hero2.has-photo{background:radial-gradient(ellipse 60% 70% at 72% 45%,#150d16 0%,#08080b 68%);min-height:100vh}
 .has-photo .hero2-img{opacity:.1;filter:blur(10px);transform:scale(1.08)}
 .has-photo .hero2-shade{background:linear-gradient(90deg,rgba(11,11,13,.85) 0%,rgba(11,11,13,.3) 40%,rgba(11,11,13,0) 60%),linear-gradient(0deg,var(--bg) 0%,rgba(11,11,13,0) 26%)}
-.has-photo .led-pick{display:flex}
 .hsvg{position:absolute;width:0;height:0;overflow:hidden}
 .hstage{position:absolute;top:0;bottom:0;right:0;width:60%;z-index:1;pointer-events:none;--glow:rgba(170,70,255,.30)}
 .hglow{position:absolute;left:18%;top:18%;width:70%;height:64%;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent 75%);filter:blur(30px);transition:background .6s}
@@ -1086,7 +1078,6 @@ body.km-co{--km-h:40px}
 .mx-op .hp-doc{left:86%;top:16%;height:66%;width:auto}
 .mx-op .hp-cua{left:38%;top:20%;height:64%;width:auto}
 .mx-op .hp-taplo{left:3%;top:50%;width:44%}
-.mx-op .led-pick{display:flex;justify-content:center;position:relative;z-index:2;margin-top:8px}
 .mx-op .hstage{transition:translate .5s ease}
 @media (max-width:760px){
   .mx-op{margin-top:20px;padding:18px 16px 16px;border-radius:20px}
@@ -1104,17 +1095,8 @@ body.km-co{--km-h:40px}
 .mx-op .hp img{max-width:none;height:auto;border-radius:0}
 .mx-op .hp-doc img,.mx-op .hp-cua img{height:100%;width:auto}
 
-/* ===== 0.23.0 — Đợt 3: thử màu đèn ngay trên ảnh sản phẩm (trang mẫu xe) =====
-   assets/main.js xoay sắc màu của ảnh đang xem; khối .mx-mau chỉ hiện khi ảnh có vùng đèn LED một màu rõ. */
-.mx-mau{margin-top:12px}
-.mx-mau-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
-.mx-mau-row span{margin-right:2px}
-.mx-mau .led-swatch{width:36px;height:36px}
-.mx-mau-note{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--dim)}
-.mx-main img{transition:filter .45s ease}
-@media (prefers-reduced-motion:reduce){.mx-main img{transition:none}}
 
-/* 0.23.1 — khối Bộ tấm ốp nằm ở cột ảnh của trang mẫu xe, dưới hàng thử màu (lấp vùng trống của cột trái trên máy tính).
+/* 0.23.1 — khối Bộ tấm ốp nằm ở cột ảnh của trang mẫu xe, dưới bộ ảnh (lấp vùng trống của cột trái trên máy tính).
    Điện thoại (một cột): cột ảnh "tan" ra để khối này xếp sau phần tên, giá và nút đặt lịch, không đẩy giá xuống dưới. */
 .mx-media .mx-op{margin:20px 0 0;padding:20px 18px 16px}
 .mx-media .mx-op .hstage{height:clamp(260px,30vw,380px)}
@@ -1200,8 +1182,6 @@ body.km-co{--km-h:40px}
   .mx-media>.mx-main{align-self:stretch}
 }
 
-/* 0.25.2 — hàng "Thử màu đèn" giữ chỗ khi ảnh đang xem không thử màu được (trước đó ẩn hẳn làm phần dưới nhảy lên) */
-.mx-mau.co[hidden]{display:block;visibility:hidden}
 
 
 /* ===== 0.26.0 — trang mẫu xe: bài giới thiệu chia theo kiểu lắp (mỗi kiểu một phần <details>; phần đang chọn mở và lên đầu) — inc/dung-chung.php ===== */

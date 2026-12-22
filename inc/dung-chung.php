@@ -370,13 +370,13 @@ function skb_dc_ten_kieu( $nd ) {
 	return 'rieng' === $nd ? 'Ốp theo xe' : $bang[ $nd ]['ten'];
 }
 
-/** 0.26.0 — tờ ảnh của từng gói dùng chung (assets/img/dc/goi/<loại>-<số>.webp và bản cắt phần trên <loại>-<số>-tren.webp).
+/** 0.26.0 — tờ ảnh của từng gói dùng chung (assets/img/dc-2612/goi/<loại>-<số>.webp và bản cắt phần trên <loại>-<số>-tren.webp).
  *  Trả về các khoá có đủ tệp, ví dụ array( 's2pro-18', … ). Ảnh lấy từ bảng báo giá của chủ (chỉ phần ảnh, không có giá). */
 function skb_dc_to_goi() {
 	static $co = null;
 	if ( null === $co ) {
 		$co  = array();
-		$dir = get_template_directory() . '/assets/img/dc/goi/';
+		$dir = get_template_directory() . '/assets/img/dc-2612/goi/';
 		foreach ( skb_dc_bang() as $loai => $b ) {
 			foreach ( $b['goi'] as $g ) {
 				$k = $loai . '-' . (int) $g[0];
@@ -394,7 +394,7 @@ function skb_dc_to_goi() {
 /** Bước 1: các thẻ kiểu lắp (đặt trên danh sách gói) */
 function skb_dc_cong_tac( $dc, $goi = array(), $gp = array() ) {
 	$bang = skb_dc_bang();
-	$dir  = get_template_directory_uri() . '/assets/img/dc/';
+	$dir  = get_template_directory_uri() . '/assets/img/dc-2612/';
 	$n    = count( skb_dc_kieu( $dc ) );
 	printf( '<p class="dc-gt">Xe này lắp được %d kiểu. Chọn một kiểu để xem gói và giá.</p>', (int) $n );
 	echo '<p class="dc-buoc"><b>1</b>Chọn kiểu lắp</p>';
@@ -548,11 +548,11 @@ function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
 				echo '</ul>';
 				if ( in_array( $nd . '-' . (int) $g[0], skb_dc_to_goi(), true ) ) {
 					$to_anh .= sprintf(
-						'<div data-dc-tp-anh="%s-%d"%s><img class="dc-to" src="%s" alt="%s" width="800" height="1152" loading="lazy" decoding="async"></div>',
+						'<div data-dc-tp-anh="%s-%d"%s><img class="dc-to" src="%s" alt="%s" width="1200" height="1727" loading="lazy" decoding="async"></div>',
 						esc_attr( $nd ),
 						(int) $g[0],
 						$dau_goi ? '' : ' hidden',
-						esc_url( get_template_directory_uri() . '/assets/img/dc/goi/' . $nd . '-' . (int) $g[0] . '.webp' ),
+						esc_url( get_template_directory_uri() . '/assets/img/dc-2612/goi/' . $nd . '-' . (int) $g[0] . '.webp' ),
 						esc_attr( sprintf( 'Các món trong gói %s %d chi tiết', $bang[ $nd ]['ten'], (int) $g[0] ) )
 					);
 				}
@@ -670,14 +670,30 @@ function skb_dc_anh_xe( $post_id, $dc ) {
 			if ( 'rieng' === $pan ) {
 				continue;
 			}
-			$u = get_template_directory_uri() . '/assets/img/dc/' . $nd . '.webp';
+			/* 0.27.2 — mỗi gói một ảnh catalog (bản cắt 4:3) thay cho một ảnh sản phẩm chung */
+			$goc = get_template_directory_uri() . '/assets/img/dc-2612/';
+			$anh = array();
+			foreach ( skb_dc_to_goi() as $k ) {
+				if ( 0 === strpos( $k, $nd . '-' ) ) {
+					$anh[ 'Ảnh catalog ' . skb_dc_ten_kieu( $nd ) . ' ' . (int) substr( $k, strlen( $nd ) + 1 ) . ' chi tiết' ] = $goc . 'goi/' . $k . '-tren.webp';
+				}
+			}
+			if ( ! $anh ) {
+				$anh[ 'Ảnh sản phẩm ' . skb_dc_ten_kieu( $nd ) ] = $goc . $nd . '.webp';
+			}
 			printf(
-				'<div class="mx-thumbs" data-dc-anh="%1$s" data-dc-chu="%2$s" role="list" hidden><button type="button" class="mx-th" data-src="%3$s" data-srcset="" aria-label="%4$s"><img src="%3$s" alt="" loading="lazy" decoding="async"></button></div>',
+				'<div class="mx-thumbs" data-dc-anh="%1$s" data-dc-chu="%2$s" role="list" hidden>',
 				esc_attr( $pan ),
-				esc_attr( sprintf( 'Ảnh sản phẩm %s. Ảnh lắp trên %s đang được cập nhật.', skb_dc_ten_kieu( $nd ), skb_ten_xe() ) ),
-				esc_url( $u ),
-				esc_attr( 'Ảnh sản phẩm ' . skb_dc_ten_kieu( $nd ) )
+				esc_attr( sprintf( 'Ảnh sản phẩm %s. Ảnh lắp trên %s đang được cập nhật.', skb_dc_ten_kieu( $nd ), skb_ten_xe() ) )
 			);
+			foreach ( $anh as $ten => $u ) {
+				printf(
+					'<button type="button" class="mx-th" data-src="%1$s" data-srcset="" aria-label="%2$s"><img src="%1$s" alt="%2$s" loading="lazy" decoding="async"></button>',
+					esc_url( $u ),
+					esc_attr( $ten )
+				);
+			}
+			echo '</div>';
 			continue;
 		}
 		printf( '<div class="mx-thumbs" data-dc-anh="%s" role="list" hidden>', esc_attr( $pan ) );

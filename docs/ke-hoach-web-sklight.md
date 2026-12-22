@@ -18,7 +18,7 @@ Bản trong kho công khai: đã lược địa chỉ máy chủ, tên database,
 - **Giao diện:**
   - Nền tối, ưu tiên điện thoại, màu nhấn theo logo (tím #7D2566 → đỏ #DF1C4E → cam #F49B3F).
   - Trang chủ gồm:
-    - đầu trang tràn màn hình với tấm ốp LED thật nổi, "Thử màu đèn", ô tìm xe;
+    - đầu trang tràn màn hình với tấm ốp LED thật nổi, ô tìm xe ("Thử màu đèn" đã bỏ ở 0.27.2);
     - 4 ưu điểm; bộ ảnh; "Xe thật, khách thật" (video);
     - dải kích hoạt; chọn dòng xe; đại lý (bản đồ 3D); đặt lịch.
   - Thanh Gọi / Đặt lịch / Kích hoạt cố định trên điện thoại.

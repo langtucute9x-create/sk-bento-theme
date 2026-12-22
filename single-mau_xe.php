@@ -63,9 +63,8 @@ while ( have_posts() ) :
 							</div>
 						<?php endif; ?>
 						<?php if ( $dc && function_exists( 'skb_dc_anh_xe' ) ) { skb_dc_anh_xe( get_the_ID(), $dc ); } ?>
-						<?php if ( function_exists( 'skb_op_thu_mau_anh' ) && ( ! function_exists( 'skb_op_thu_mau_duoc' ) || skb_op_thu_mau_duoc( get_the_ID(), $gallery ) ) ) { skb_op_thu_mau_anh(); } // 0.25.3: chỉ ở xe có phần lớn ảnh thử màu được ?>
 					<?php endif; ?>
-					<?php if ( function_exists( 'skb_op_khoi_mau_xe' ) ) { skb_op_khoi_mau_xe( get_the_ID() ); } // 0.23.1: khối Bộ tấm ốp nằm ở cột ảnh, dưới hàng thử màu ?>
+					<?php if ( function_exists( 'skb_op_khoi_mau_xe' ) ) { skb_op_khoi_mau_xe( get_the_ID() ); } // 0.23.1: khối Bộ tấm ốp nằm ở cột ảnh, dưới bộ ảnh ?>
 				</div>
 				<div class="mx-info">
 					<h1><?php echo $ngoai ? esc_html( skb_ngu_tieu_de_xe() ) : esc_html( get_the_title() ); ?></h1>
