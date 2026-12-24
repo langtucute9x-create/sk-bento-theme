@@ -73,6 +73,53 @@ function skb_dc_bang() {
 	return $bang;
 }
 
+/**
+ * 0.27.6 — số chi tiết tối đa của S2Pro, S3Pro lắp được trên từng xe (bảng của chủ, 24/12/2026).
+ * Xe không có trong bảng: hiện đủ các gói. Ô nhập ở trang sửa mẫu xe (_skb_dc_toi_da_s2pro, _skb_dc_toi_da_s3pro) được ưu tiên hơn bảng này.
+ */
+function skb_dc_toi_da_mac_dinh() {
+	return array(
+		'led-noi-that-suzuki-xl7'          => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-camry-2018-2024'           => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-camry-2025'                => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-corolla-altis-2022-2025'   => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-corolla-cross-2019-2025'   => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-yaris-cross-2023-2025'     => array( 's2pro' => 24, 's3pro' => 24 ),
+		'toyota-vios-2018-2024'            => array( 's2pro' => 22, 's3pro' => 22 ),
+		'led-noi-that-vinfast-vf5'         => array( 's2pro' => 22, 's3pro' => 22 ),
+	);
+}
+
+/** Số chi tiết tối đa của một loại trên xe; 0 = không giới hạn */
+function skb_dc_toi_da( $loai, $post_id = 0 ) {
+	$post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+	$nhap    = (int) get_post_meta( $post_id, '_skb_dc_toi_da_' . $loai, true );
+	if ( $nhap > 0 ) {
+		return $nhap;
+	}
+	$bang = skb_dc_toi_da_mac_dinh();
+	$slug = (string) get_post_field( 'post_name', $post_id );
+	return isset( $bang[ $slug ][ $loai ] ) ? (int) $bang[ $slug ][ $loai ] : 0;
+}
+
+/** Bảng gói dùng chung, chỉ giữ các gói xe này lắp được. Mọi phần hiển thị ở trang mẫu xe dùng hàm này; nhận diện kiểu xe vẫn dùng bảng đủ. */
+function skb_dc_bang_xe( $post_id = 0 ) {
+	$bang = skb_dc_bang();
+	foreach ( $bang as $loai => $b ) {
+		$max = skb_dc_toi_da( $loai, $post_id );
+		if ( ! $max ) {
+			continue;
+		}
+		$giu = array_values( array_filter( $b['goi'], function ( $g ) use ( $max ) {
+			return (int) $g[0] <= $max;
+		} ) );
+		if ( $giu ) {
+			$bang[ $loai ]['goi'] = $giu;
+		}
+	}
+	return $bang;
+}
+
 /** "18 | 4800000 | 6000000" mỗi dòng → mảng gói; dòng sai bỏ qua */
 function skb_dc_doc_goi( $chu ) {
 	$out = array();
@@ -162,7 +209,7 @@ function skb_dc_cho_xe( $goi ) {
 
 /** "4.800.000đ – 9.800.000đ" của một loại; $cot = 'ban' (đang bán) hoặc 'niem' (niêm yết) */
 function skb_dc_khoang( $loai, $cot = 'ban' ) {
-	$bang = skb_dc_bang();
+	$bang = skb_dc_bang_xe();
 	$v    = array();
 	foreach ( $bang[ $loai ]['goi'] as $g ) {
 		$p   = skb_km_gia( $g[1], $g[2] );
@@ -275,7 +322,7 @@ function skb_dc_diem( $kieu ) {
 /** Giá bán thấp nhất của một loại dùng chung (đồng) */
 function skb_dc_tu( $loai ) {
 	$v = array();
-	foreach ( skb_dc_bang()[ $loai ]['goi'] as $g ) {
+	foreach ( skb_dc_bang_xe()[ $loai ]['goi'] as $g ) {
 		$p   = skb_km_gia( $g[1], $g[2] );
 		$v[] = $p['ban'];
 	}
@@ -373,11 +420,12 @@ function skb_dc_ten_kieu( $nd ) {
 /** 0.26.0 — tờ ảnh của từng gói dùng chung (assets/img/dc-2612/goi/<loại>-<số>.webp và bản cắt phần trên <loại>-<số>-tren.webp).
  *  Trả về các khoá có đủ tệp, ví dụ array( 's2pro-18', … ). Ảnh lấy từ bảng báo giá của chủ (chỉ phần ảnh, không có giá). */
 function skb_dc_to_goi() {
-	static $co = null;
-	if ( null === $co ) {
+	static $nho = array(); // nhớ theo từng xe: mỗi xe có thể có số gói khác nhau
+	$id = (int) get_the_ID();
+	if ( ! isset( $nho[ $id ] ) ) {
 		$co  = array();
 		$dir = get_template_directory() . '/assets/img/dc-2612/goi/';
-		foreach ( skb_dc_bang() as $loai => $b ) {
+		foreach ( skb_dc_bang_xe() as $loai => $b ) {
 			foreach ( $b['goi'] as $g ) {
 				$k = $loai . '-' . (int) $g[0];
 				if ( file_exists( $dir . $k . '.webp' ) && file_exists( $dir . $k . '-tren.webp' ) ) {
@@ -385,8 +433,9 @@ function skb_dc_to_goi() {
 				}
 			}
 		}
+		$nho[ $id ] = $co;
 	}
-	return $co;
+	return $nho[ $id ];
 }
 
 /* ---------- Hiển thị trong ô chọn gói ---------- */
@@ -433,7 +482,7 @@ function skb_dc_cong_tac( $dc, $goi = array(), $gp = array() ) {
 
 /** Danh sách gói của một loại, cùng kiểu thẻ với gói của xe */
 function skb_dc_ds_goi( $loai ) {
-	$b  = skb_dc_bang()[ $loai ];
+	$b  = skb_dc_bang_xe()[ $loai ];
 	$km = (bool) skb_km_dang_chay();
 	printf(
 		'<div class="goi-list" data-dc-pan="%s" data-khoang="%s" data-khoang-niem="%s" hidden>',
@@ -480,7 +529,7 @@ function skb_dc_pan( $dc ) {
 /* ---------- Dưới phần chọn: "Về kiểu …" và bảng so sánh ---------- */
 
 function skb_dc_duoi( $dc, $goi = array(), $gp = array(), $bai = '' ) {
-	$bang = skb_dc_bang();
+	$bang = skb_dc_bang_xe();
 	$xe   = skb_ten_xe();
 	$kieu = skb_dc_kieu( $dc );
 	$tr   = skb_dc_truoc();
@@ -744,6 +793,9 @@ function skb_dc_anh_box( $post ) {
 				<?php endforeach; ?>
 			</ul>
 			<p><button type="button" class="button skb-dca-add">+ Thêm ảnh <?php echo esc_html( $ten ); ?></button></p>
+			<p><label><strong>Số chi tiết tối đa <?php echo esc_html( $ten ); ?> lắp được trên xe này</strong>
+			<input type="number" min="0" max="99" step="1" class="small-text" name="skb_dc_toi_da[<?php echo esc_attr( $k ); ?>]" value="<?php echo esc_attr( (int) get_post_meta( $post->ID, '_skb_dc_toi_da_' . $k, true ) ?: '' ); ?>" placeholder="<?php echo esc_attr( skb_dc_toi_da( $k, $post->ID ) ?: '' ); ?>"></label><br>
+			<span class="description">Ví dụ nhập 24 thì trang chỉ hiện các gói đến 24 chi tiết. Để trống thì dùng số mờ có sẵn trong ô; ô không có số mờ thì hiện đủ các gói.</span></p>
 			<p><label for="skb-dc-chu-<?php echo esc_attr( $k ); ?>"><strong>Đoạn giới thiệu <?php echo esc_html( $ten ); ?> trên xe này</strong></label><br>
 			<textarea id="skb-dc-chu-<?php echo esc_attr( $k ); ?>" name="skb_dc_chu[<?php echo esc_attr( $k ); ?>]" rows="4" class="large-text" placeholder="Viết ngắn, chỉ điều riêng của xe này: lắp ở những vị trí nào, có gì cần lưu ý. Phần giống nhau ở mọi xe đã có sẵn, không cần chép lại."><?php echo esc_textarea( (string) get_post_meta( $post->ID, '_skb_dc_chu_' . $k, true ) ); ?></textarea>
 			<span class="description">Hiện trong phần "<?php echo esc_html( $ten ); ?> trên xe này" của bài giới thiệu. Để trống thì phần đó chỉ có nội dung chung. Xuống dòng hai lần để tách đoạn.</span></p>
@@ -803,6 +855,12 @@ add_action( 'save_post_mau_xe', function ( $post_id ) {
 		} else {
 			delete_post_meta( $post_id, '_skb_dc_anh_' . $k );
 		}
+		$max = isset( $_POST['skb_dc_toi_da'][ $k ] ) ? absint( $_POST['skb_dc_toi_da'][ $k ] ) : 0;
+		if ( $max ) {
+			update_post_meta( $post_id, '_skb_dc_toi_da_' . $k, $max );
+		} else {
+			delete_post_meta( $post_id, '_skb_dc_toi_da_' . $k );
+		}
 		$chu = isset( $_POST['skb_dc_chu'][ $k ] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['skb_dc_chu'][ $k ] ) ) ) : ''; // phpcs:ignore
 		if ( '' !== $chu ) {
 			update_post_meta( $post_id, '_skb_dc_chu_' . $k, $chu );
@@ -815,6 +873,15 @@ add_action( 'save_post_mau_xe', function ( $post_id ) {
 /* 0.26.1 — đoạn giới thiệu S2Pro, S3Pro riêng từng xe: đọc và ghi được qua REST (trường meta của mẫu xe) để Javis viết */
 add_action( 'init', function () {
 	foreach ( array( 's2pro', 's3pro' ) as $k ) {
+		register_post_meta( 'mau_xe', '_skb_dc_toi_da_' . $k, array(
+			'type'              => 'integer',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => 'absint',
+			'auth_callback'     => function () {
+				return current_user_can( 'edit_posts' );
+			},
+		) );
 		register_post_meta( 'mau_xe', '_skb_dc_chu_' . $k, array(
 			'type'              => 'string',
 			'single'            => true,

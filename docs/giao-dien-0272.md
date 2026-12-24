@@ -38,3 +38,9 @@ Trước khi ghi đè, so từng tệp với mốc `970e7f1`. Giữ `assets/img/
 - Bảng có hàng tiêu đề trong bài xe và tin tức có khung, đường kẻ, chữ 14px trên điện thoại. Bảng ghép 2 ảnh (không có tiêu đề) giữ nguyên.
 - Tệp phải đưa lên: `style.css`, rồi `functions.php`.
 - 0.27.5: cột thứ ba chỉ tô nổi trong bài xe (`.dc-xe-bai`), vì bài tin cũ đặt cột SK ở giữa. Bài xe có bảng so sánh 3 cột thì luôn để cột SK sau cùng.
+
+## 0.27.6 (24/12/2026): số chi tiết tối đa của S2Pro, S3Pro theo từng xe
+- Trước đây mọi xe đều hiện đủ S2Pro 18 đến 32 và S3Pro 18 đến 24. Nay trang chỉ hiện các gói xe đó lắp được (nút chọn, khoảng giá, ảnh tờ catalog, danh sách món, bảng so sánh).
+- Giới hạn 24/24: XL7, Camry 2018-2024, Camry 2025, Corolla Altis, Corolla Cross, Yaris Cross. Giới hạn 22/22: Vios, VF5. Các xe khác hiện đủ.
+- Đổi số ở trang sửa mẫu xe, khung "Dòng dùng chung trên xe này", ô "Số chi tiết tối đa" (qua REST: meta `_skb_dc_toi_da_s2pro`, `_skb_dc_toi_da_s3pro`). Bảng có sẵn nằm ở `skb_dc_toi_da_mac_dinh()`.
+- Tệp phải đưa lên: `inc/dung-chung.php`, rồi `functions.php`, sau đó xoá bộ nhớ đệm máy chủ.
