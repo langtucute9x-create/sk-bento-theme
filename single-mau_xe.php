@@ -71,7 +71,7 @@ while ( have_posts() ) :
 					<h1><?php echo $ngoai ? esc_html( skb_ngu_tieu_de_xe() ) : esc_html( get_the_title() ); ?></h1>
 					<?php if ( function_exists( 'skb_catalog_dau' ) ) { skb_catalog_dau( get_the_ID() ); } ?>
 					<?php if ( $goi ) : $g0 = $chon >= 0 ? $gp[ $chon ] : null; $p0 = $g0 ? ( $g0['ban'] ? $tien( $g0['ban'] ) : skb__( 'Liên hệ' ) ) : $khoang; ?>
-						<p class="mx-price" id="mx-price" aria-live="polite"><strong data-p<?php echo $km ? skb_km_niem_attr( $p0, $g0 ? ( $g0['niem'] ? $tien( $g0['niem'] ) : skb__( 'Liên hệ' ) ) : $khoang_niem ) : ''; // phpcs:ignore ?>><?php echo esc_html( $p0 ); ?></strong> <s data-o data-km-an<?php echo ( $g0 && $g0['goc'] ) ? '' : ' hidden'; ?>><?php echo esc_html( $g0 && $g0['goc'] ? $tien( $g0['goc'] ) : '' ); ?></s> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) : 'đã gồm VAT' ); ?></span></p>
+						<p class="mx-price" id="mx-price" aria-live="polite"><strong data-p<?php echo $km ? skb_km_niem_attr( $p0, $g0 ? ( $g0['niem'] ? $tien( $g0['niem'] ) : skb__( 'Liên hệ' ) ) : $khoang_niem ) : ''; // phpcs:ignore ?>><?php echo esc_html( $p0 ); ?></strong> <s data-o data-km-an<?php echo ( $g0 && $g0['goc'] ) ? '' : ' hidden'; ?>><?php echo esc_html( $g0 && $g0['goc'] ? $tien( $g0['goc'] ) : '' ); ?></s> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) . ' (10%)' : 'đã gồm VAT 10%' ); ?></span></p>
 						<fieldset class="mx-goi">
 							<legend<?php echo $dc ? ' class="sr-only"' : ''; ?>><?php skb_e( 'Chọn gói' ); ?> <span><?php echo esc_html( sprintf( skb__( '%d lựa chọn' ), count( $goi ) ) ); ?></span></legend>
 							<?php if ( $dc ) { skb_dc_cong_tac( $dc, $goi, $gp ); } ?>
@@ -107,7 +107,7 @@ while ( have_posts() ) :
 						</fieldset>
 						<?php if ( $km && function_exists( 'skb_km_hop_qua' ) ) { skb_km_hop_qua( get_the_ID(), $goi, $gp ); } ?>
 					<?php elseif ( $gia ) : ?>
-						<p class="mx-price"><?php skb_e( 'Giá từ' ); ?> <strong><?php echo esc_html( $ngoai ? skb_ngu_tien( (float) get_post_meta( get_the_ID(), '_skb_gia', true ) ) : $gia ); ?></strong> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) : 'đã gồm VAT' ); ?></span></p>
+						<p class="mx-price"><?php skb_e( 'Giá từ' ); ?> <strong><?php echo esc_html( $ngoai ? skb_ngu_tien( (float) get_post_meta( get_the_ID(), '_skb_gia', true ) ) : $gia ); ?></strong> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) . ' (10%)' : 'đã gồm VAT 10%' ); ?></span></p>
 					<?php else : ?>
 						<p class="mx-price"><strong><?php skb_e( 'Liên hệ để báo giá' ); ?></strong></p>
 					<?php endif; ?>
