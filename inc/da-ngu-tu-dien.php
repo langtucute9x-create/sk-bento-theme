@@ -192,4 +192,18 @@ return array(
 	'Kênh video chính thức' => array( 'en' => 'Official video channel', 'zh' => '官方视频频道', 'ko' => '공식 동영상 채널', 'th' => 'ช่องวิดีโออย่างเป็นทางการ', 'de' => 'Offizieller Videokanal', 'hi' => 'आधिकारिक वीडियो चैनल' ),
 	'Video ngắn' => array( 'en' => 'Short videos', 'zh' => '短视频', 'ko' => '숏폼 영상', 'th' => 'วิดีโอสั้น', 'de' => 'Kurzvideos', 'hi' => 'शॉर्ट वीडियो' ),
 	'Trang chính thức' => array( 'en' => 'Official page', 'zh' => '官方主页', 'ko' => '공식 페이지', 'th' => 'เพจอย่างเป็นทางการ', 'de' => 'Offizielle Seite', 'hi' => 'आधिकारिक पेज' ),
+	/* Bộ sưu tập TikTok (0.28.0) */
+	'(mở tab mới)' => array( 'en' => '(opens in a new tab)', 'zh' => '(在新标签页中打开)', 'ko' => '(새 탭에서 열림)', 'th' => '(เปิดในแท็บใหม่)', 'de' => '(öffnet in neuem Tab)', 'hi' => '(नए टैब में खुलेगा)' ),
+	'Xem video xe thật trên TikTok' => array( 'en' => 'Watch real installs on TikTok', 'zh' => '在 TikTok 观看实车视频', 'ko' => 'TikTok에서 실제 장착 영상 보기', 'th' => 'ดูวิดีโอรถจริงบน TikTok', 'de' => 'Echte Einbauten auf TikTok ansehen', 'hi' => 'TikTok पर असली कारों के वीडियो देखें' ),
+	'Các dòng xe đã lắp LED S2Pro' => array( 'en' => 'Cars fitted with the S2Pro LED kit', 'zh' => '已安装 S2Pro LED 的车型', 'ko' => 'S2Pro LED를 장착한 차량', 'th' => 'รถที่ติดตั้ง LED S2Pro แล้ว', 'de' => 'Fahrzeuge mit eingebautem S2Pro-LED-Set', 'hi' => 'S2Pro LED लगी कारें' ),
+	'Xem mẫu lắp thực tế' => array( 'en' => 'See real installs', 'zh' => '查看实车安装效果', 'ko' => '실제 장착 사례 보기', 'th' => 'ดูตัวอย่างการติดตั้งจริง', 'de' => 'Echte Einbauten ansehen', 'hi' => 'असली इंस्टॉलेशन देखें' ),
+	'Chọn dòng xe hoặc sản phẩm, video mở trên TikTok' => array( 'en' => 'Pick a car or product, videos open on TikTok', 'zh' => '选择车型或产品，视频将在 TikTok 打开', 'ko' => '차종이나 제품을 고르면 TikTok에서 영상이 열립니다', 'th' => 'เลือกรุ่นรถหรือสินค้า วิดีโอจะเปิดบน TikTok', 'de' => 'Fahrzeug oder Produkt wählen, Videos öffnen sich auf TikTok', 'hi' => 'कार या उत्पाद चुनें, वीडियो TikTok पर खुलेंगे' ),
+	'Theo dòng xe' => array( 'en' => 'By car', 'zh' => '按车型', 'ko' => '차종별', 'th' => 'ตามรุ่นรถ', 'de' => 'Nach Fahrzeug', 'hi' => 'कार के अनुसार' ),
+	'Xem tất cả dòng xe' => array( 'en' => 'Show all cars', 'zh' => '查看全部车型', 'ko' => '모든 차종 보기', 'th' => 'ดูรุ่นรถทั้งหมด', 'de' => 'Alle Fahrzeuge anzeigen', 'hi' => 'सभी कारें देखें' ),
+	'Theo sản phẩm' => array( 'en' => 'By product', 'zh' => '按产品', 'ko' => '제품별', 'th' => 'ตามสินค้า', 'de' => 'Nach Produkt', 'hi' => 'उत्पाद के अनुसार' ),
+	'Trần sao' => array( 'en' => 'Starlight headliner', 'zh' => '星空顶', 'ko' => '스타라이트 천장', 'th' => 'เพดานดาว', 'de' => 'Sternenhimmel', 'hi' => 'स्टारलाइट छत' ),
+	'Loa trung tâm Burmester' => array( 'en' => 'Burmester center speaker', 'zh' => 'Burmester 中置扬声器', 'ko' => 'Burmester 센터 스피커', 'th' => 'ลำโพงกลาง Burmester', 'de' => 'Burmester-Center-Lautsprecher', 'hi' => 'Burmester सेंटर स्पीकर' ),
+	'Loa xoay Burmester 6D' => array( 'en' => 'Burmester 6D rotating speaker', 'zh' => 'Burmester 6D 旋转扬声器', 'ko' => 'Burmester 6D 회전 스피커', 'th' => 'ลำโพงหมุน Burmester 6D', 'de' => 'Burmester 6D-Drehlautsprecher', 'hi' => 'Burmester 6D घूमने वाला स्पीकर' ),
+	'Đèn logo cánh cửa' => array( 'en' => 'Door logo light', 'zh' => '车门迎宾投影灯', 'ko' => '도어 로고 라이트', 'th' => 'ไฟโลโก้ประตู', 'de' => 'Türlogo-Leuchte', 'hi' => 'दरवाज़े की लोगो लाइट' ),
+	'LED chân kính' => array( 'en' => 'Window-base LED', 'zh' => '车窗底部 LED', 'ko' => '창문 하단 LED', 'th' => 'LED ขอบล่างกระจก', 'de' => 'LED an der Fensterunterkante', 'hi' => 'खिड़की के निचले किनारे की LED' ),
 );
