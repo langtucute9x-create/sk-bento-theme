@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SKB_VER', '0.27.7' );
+define( 'SKB_VER', '0.28.0' );
 
 /* Bảo mật: nạp sớm để chặn XML-RPC trước khi làm việc khác */
 require_once get_template_directory() . '/inc/bao-mat.php';
@@ -66,6 +66,8 @@ require_once get_template_directory() . '/inc/tam-op-xe.php';
 require_once get_template_directory() . '/inc/tim-xe.php';
 require_once get_template_directory() . '/inc/su-kien.php';
 require_once get_template_directory() . '/inc/khach-that.php';
+/* Link tới các bộ sưu tập video trên TikTok (0.28.0) */
+require_once get_template_directory() . '/inc/tiktok.php';
 require_once get_template_directory() . '/inc/dat-lich-core.php';
 require_once get_template_directory() . '/inc/bo-nho-dem.php';
 /* Chương trình khuyến mại (banner, đồng hồ, giá theo chương trình; chỉ bản tiếng Việt) */

@@ -112,6 +112,7 @@ elseif ( 'anh' === skb_hero_mode() ) :
 	</div>
 </section>
 <?php endif; ?>
+<?php skb_tt_khoi_trang_chu(); ?>
 
 <?php if ( ! $ngoai ) { get_template_part( 'template-parts/trang-chu-vi', null, array( 'khoi' => 'quy-trinh' ) ); } ?>
 

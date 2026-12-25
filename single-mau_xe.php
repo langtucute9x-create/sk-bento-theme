@@ -124,6 +124,7 @@ while ( have_posts() ) :
 							<a class="btn btn-light btn-lg btn-wa" data-wa href="<?php echo esc_url( skb_wa_url( $wa_xe ) ); ?>" target="_blank" rel="noopener"><?php echo skb_wa_icon( 18 ); // phpcs:ignore ?> <?php skb_e( 'Nhắn WhatsApp về mẫu này' ); ?></a>
 							<a class="btn btn-ghost btn-lg" href="tel:+<?php echo esc_attr( skb_wa_so() ); ?>"><?php skb_e( 'Gọi' ); ?> <?php echo esc_html( skb_tel_quoc_te() ); ?></a>
 						</div>
+						<?php skb_tt_nut_xe( get_the_ID() ); ?>
 						<ul class="mx-points">
 							<li><?php skb_e( 'Ốp thay zin theo đúng đời xe, không cắt dây zin' ); ?></li>
 							<li><?php skb_e( 'Điều khiển màu, hiệu ứng qua app và nút bấm' ); ?></li>
@@ -137,6 +138,7 @@ while ( have_posts() ) :
 						<a class="btn btn-light btn-lg" data-book href="<?php echo esc_url( add_query_arg( 'xe', rawurlencode( $book_xe ), $book ) ); ?>"><?php echo $chon >= 0 ? 'Đặt lịch lắp gói này' : 'Đặt lịch lắp mẫu này'; ?></a>
 						<a class="btn btn-ghost btn-lg" href="tel:<?php echo esc_attr( skb_tel( $hotline ) ); ?>">Gọi <?php echo esc_html( $hotline ); ?></a>
 					</div>
+					<?php skb_tt_nut_xe( get_the_ID() ); ?>
 					<?php /* 0.26.3: xe chỉ có dòng dùng chung (S2Pro, S3Pro) không ghi "ốp thay zin", "không cắt dây zin"; điều khiển giọng nói là phụ kiện mua thêm nên không ghi ở đây */ ?>
 					<ul class="mx-points">
 						<?php if ( $dc && 'chung' === $dc['kieu'] ) : ?>
