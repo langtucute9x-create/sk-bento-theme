@@ -47,14 +47,7 @@ elseif ( 'anh' === skb_hero_mode() ) :
 				<a class="btn btn-ghost btn-lg" href="<?php echo esc_url( $activate ); ?>">Kích hoạt sản phẩm</a>
 			<?php endif; ?>
 		</div>
-		<div class="led-pick" role="group" aria-label="<?php echo esc_attr( skb__( 'Thử màu đèn LED' ) ); ?>">
-			<span><?php skb_e( 'Thử màu đèn' ); ?></span>
-			<button type="button" class="led-swatch" data-led="rainbow" aria-pressed="true" aria-label="<?php echo esc_attr( skb__( 'Đa sắc' ) ); ?>" style="background:conic-gradient(#F49B3F,#DF1C4E,#8B2BB8,#3FA9FF,#F49B3F)"></button>
-			<button type="button" class="led-swatch" data-led="tim" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Tím' ) ); ?>" style="background:#9B3CFF"></button>
-			<button type="button" class="led-swatch" data-led="xanh" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Xanh dương' ) ); ?>" style="background:#2F7BFF"></button>
-			<button type="button" class="led-swatch" data-led="do" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Đỏ' ) ); ?>" style="background:#FF2D55"></button>
-			<button type="button" class="led-swatch" data-led="trang" aria-pressed="false" aria-label="<?php echo esc_attr( skb__( 'Trắng ấm' ) ); ?>" style="background:#FFE9D0"></button>
-		</div>
+	</div>
 	</div>
 </section>
 
@@ -72,9 +65,13 @@ elseif ( 'anh' === skb_hero_mode() ) :
 		<p class="feat-d"><?php skb_e( 'Lắp giắc chờ, an toàn điện nguyên bản.' ); ?></p>
 	</div>
 	<div class="feat">
+		<?php if ( $ngoai ) : ?>
 		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
-		<p class="feat-t"><?php echo esc_html( $ngoai ? skb__( 'Đổi màu theo nhạc' ) : 'Giọng nói tiếng Việt' ); ?></p>
-		<p class="feat-d"><?php echo esc_html( $ngoai ? skb__( 'Hiệu ứng nháy theo nhịp nhạc trong xe.' ) : 'Ra lệnh, đèn đổi màu ngay.' ); ?></p>
+		<?php else : ?>
+		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg></span>
+		<?php endif; ?>
+		<p class="feat-t"><?php echo esc_html( $ngoai ? skb__( 'Đổi màu theo nhạc' ) : 'Điều khiển bằng nút bấm' ); ?></p>
+		<p class="feat-d"><?php echo esc_html( $ngoai ? skb__( 'Hiệu ứng nháy theo nhịp nhạc trong xe.' ) : 'Bật, tắt và chỉnh đèn ngay trên xe, không cần mở app.' ); ?></p>
 	</div>
 	<div class="feat">
 		<span class="feat-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></span>

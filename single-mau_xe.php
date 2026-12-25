@@ -29,14 +29,15 @@ while ( have_posts() ) :
 		$v = array_filter( $v );
 		return $v ? ( min( $v ) === max( $v ) ? $tien( min( $v ) ) : $tien( min( $v ) ) . ' – ' . $tien( max( $v ) ) ) : skb__( 'Liên hệ' );
 	};
-	$khoang  = $khoang_f( wp_list_pluck( $gp, 'ban' ) );
-	$khoang_niem = $khoang_f( wp_list_pluck( $gp, 'niem' ) );
+	$gp_bo   = array_intersect_key( $gp, skb_goi_tinh_gia( $goi ) ); // khoảng giá chỉ tính gói trọn bộ
+	$khoang  = $khoang_f( wp_list_pluck( $gp_bo, 'ban' ) );
+	$khoang_niem = $khoang_f( wp_list_pluck( $gp_bo, 'niem' ) );
 	$ten_goi = function ( $t ) use ( $ngoai ) {
 		return $ngoai ? skb_ngu_ten_goi( $t ) : $t;
 	};
 	$wa_xe   = $ngoai ? skb_ten_xe() . ( $chon >= 0 ? ' — ' . skb_ngu_ten_goi( $goi[ $chon ]['ten'] ) : '' ) : '';
 	if ( has_post_thumbnail() ) {
-		array_unshift( $gallery, get_post_thumbnail_id() );
+		$gallery = array_values( array_unique( array_merge( array( (int) get_post_thumbnail_id() ), $gallery ) ) ); // ảnh bìa đứng đầu, không lặp lại trong hàng ảnh nhỏ
 	}
 	$top = null;
 	if ( $brands && ! is_wp_error( $brands ) ) {
@@ -54,7 +55,7 @@ while ( have_posts() ) :
 			<div class="mx-top">
 				<div class="mx-media">
 					<?php if ( $gallery ) : ?>
-						<div class="mx-main"><?php echo wp_get_attachment_image( $gallery[0], 'large', false, array( 'id' => 'mx-main', 'fetchpriority' => 'high' ) ); ?></div>
+						<div class="mx-main<?php echo false !== strpos( (string) wp_get_attachment_url( $gallery[0] ), '/bo-led-noi-that-s2pro-' ) ? ' to' : ''; // 0.27.3: tờ catalog hiện nguyên tờ ?>"><?php echo wp_get_attachment_image( $gallery[0], 'large', false, array( 'id' => 'mx-main', 'fetchpriority' => 'high' ) ); ?></div>
 						<?php if ( count( $gallery ) > 1 ) : ?>
 							<div class="mx-thumbs" role="list">
 								<?php foreach ( $gallery as $i => $aid ) : $full = wp_get_attachment_image_src( $aid, 'large' ); if ( ! $full ) { continue; } ?>
@@ -63,15 +64,14 @@ while ( have_posts() ) :
 							</div>
 						<?php endif; ?>
 						<?php if ( $dc && function_exists( 'skb_dc_anh_xe' ) ) { skb_dc_anh_xe( get_the_ID(), $dc ); } ?>
-						<?php if ( function_exists( 'skb_op_thu_mau_anh' ) && ( ! function_exists( 'skb_op_thu_mau_duoc' ) || skb_op_thu_mau_duoc( get_the_ID(), $gallery ) ) ) { skb_op_thu_mau_anh(); } // 0.25.3: chỉ ở xe có phần lớn ảnh thử màu được ?>
 					<?php endif; ?>
-					<?php if ( function_exists( 'skb_op_khoi_mau_xe' ) ) { skb_op_khoi_mau_xe( get_the_ID() ); } // 0.23.1: khối Bộ tấm ốp nằm ở cột ảnh, dưới hàng thử màu ?>
+					<?php if ( function_exists( 'skb_op_khoi_mau_xe' ) ) { skb_op_khoi_mau_xe( get_the_ID() ); } // 0.23.1: khối Bộ tấm ốp nằm ở cột ảnh, dưới bộ ảnh ?>
 				</div>
 				<div class="mx-info">
 					<h1><?php echo $ngoai ? esc_html( skb_ngu_tieu_de_xe() ) : esc_html( get_the_title() ); ?></h1>
 					<?php if ( function_exists( 'skb_catalog_dau' ) ) { skb_catalog_dau( get_the_ID() ); } ?>
 					<?php if ( $goi ) : $g0 = $chon >= 0 ? $gp[ $chon ] : null; $p0 = $g0 ? ( $g0['ban'] ? $tien( $g0['ban'] ) : skb__( 'Liên hệ' ) ) : $khoang; ?>
-						<p class="mx-price" id="mx-price" aria-live="polite"><strong data-p<?php echo $km ? skb_km_niem_attr( $p0, $g0 ? ( $g0['niem'] ? $tien( $g0['niem'] ) : skb__( 'Liên hệ' ) ) : $khoang_niem ) : ''; // phpcs:ignore ?>><?php echo esc_html( $p0 ); ?></strong> <s data-o data-km-an<?php echo ( $g0 && $g0['goc'] ) ? '' : ' hidden'; ?>><?php echo esc_html( $g0 && $g0['goc'] ? $tien( $g0['goc'] ) : '' ); ?></s> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) : 'đã gồm VAT' ); ?></span></p>
+						<p class="mx-price" id="mx-price" aria-live="polite"><strong data-p<?php echo $km ? skb_km_niem_attr( $p0, $g0 ? ( $g0['niem'] ? $tien( $g0['niem'] ) : skb__( 'Liên hệ' ) ) : $khoang_niem ) : ''; // phpcs:ignore ?>><?php echo esc_html( $p0 ); ?></strong> <s data-o data-km-an<?php echo ( $g0 && $g0['goc'] ) ? '' : ' hidden'; ?>><?php echo esc_html( $g0 && $g0['goc'] ? $tien( $g0['goc'] ) : '' ); ?></s> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) . ' (10%)' : 'đã gồm VAT 10%' ); ?></span></p>
 						<fieldset class="mx-goi">
 							<legend<?php echo $dc ? ' class="sr-only"' : ''; ?>><?php skb_e( 'Chọn gói' ); ?> <span><?php echo esc_html( sprintf( skb__( '%d lựa chọn' ), count( $goi ) ) ); ?></span></legend>
 							<?php if ( $dc ) { skb_dc_cong_tac( $dc, $goi, $gp ); } ?>
@@ -107,7 +107,7 @@ while ( have_posts() ) :
 						</fieldset>
 						<?php if ( $km && function_exists( 'skb_km_hop_qua' ) ) { skb_km_hop_qua( get_the_ID(), $goi, $gp ); } ?>
 					<?php elseif ( $gia ) : ?>
-						<p class="mx-price"><?php skb_e( 'Giá từ' ); ?> <strong><?php echo esc_html( $ngoai ? skb_ngu_tien( (float) get_post_meta( get_the_ID(), '_skb_gia', true ) ) : $gia ); ?></strong> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) : 'đã gồm VAT' ); ?></span></p>
+						<p class="mx-price"><?php skb_e( 'Giá từ' ); ?> <strong><?php echo esc_html( $ngoai ? skb_ngu_tien( (float) get_post_meta( get_the_ID(), '_skb_gia', true ) ) : $gia ); ?></strong> <span><?php echo esc_html( $ngoai ? skb__( 'Giá bán tại Việt Nam, gồm VAT' ) . ' (10%)' : 'đã gồm VAT 10%' ); ?></span></p>
 					<?php else : ?>
 						<p class="mx-price"><strong><?php skb_e( 'Liên hệ để báo giá' ); ?></strong></p>
 					<?php endif; ?>
@@ -137,9 +137,14 @@ while ( have_posts() ) :
 						<a class="btn btn-light btn-lg" data-book href="<?php echo esc_url( add_query_arg( 'xe', rawurlencode( $book_xe ), $book ) ); ?>"><?php echo $chon >= 0 ? 'Đặt lịch lắp gói này' : 'Đặt lịch lắp mẫu này'; ?></a>
 						<a class="btn btn-ghost btn-lg" href="tel:<?php echo esc_attr( skb_tel( $hotline ) ); ?>">Gọi <?php echo esc_html( $hotline ); ?></a>
 					</div>
+					<?php /* 0.26.3: xe chỉ có dòng dùng chung (S2Pro, S3Pro) không ghi "ốp thay zin", "không cắt dây zin"; điều khiển giọng nói là phụ kiện mua thêm nên không ghi ở đây */ ?>
 					<ul class="mx-points">
-						<li>Ốp thay zin theo đúng đời xe, không cắt dây zin</li>
-						<li>Điều khiển màu, hiệu ứng qua app và giọng nói</li>
+						<?php if ( $dc && 'chung' === $dc['kieu'] ) : ?>
+							<li>Bộ dùng chung S2Pro, S3Pro: cùng các món, cùng giá ở mọi dòng xe</li>
+						<?php else : ?>
+							<li>Ốp thay zin theo đúng đời xe, không cắt dây zin</li>
+						<?php endif; ?>
+						<li>Điều khiển màu, hiệu ứng qua app và nút bấm</li>
 						<li>Lắp đặt tại hệ thống đại lý SK toàn quốc</li>
 					</ul>
 					<?php endif; ?>

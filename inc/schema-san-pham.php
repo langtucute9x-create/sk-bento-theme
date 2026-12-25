@@ -64,7 +64,7 @@ function skb_ld_san_pham( $post_id ) {
 	$han    = $km ? wp_date( 'Y-m-d', (int) $km['kt'], new DateTimeZone( 'Asia/Ho_Chi_Minh' ) ) : '';
 	$offers = array();
 	$gias   = array();
-	foreach ( skb_goi( $post_id ) as $i => $g ) {
+	foreach ( skb_goi_tinh_gia( skb_goi( $post_id ) ) as $i => $g ) { // không khai phụ kiện lẻ làm giá của bộ đèn
 		$p = skb_km_gia( $g['gia'], $g['goc'] );
 		if ( $p['ban'] <= 0 ) {
 			continue;
