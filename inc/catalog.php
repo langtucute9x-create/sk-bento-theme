@@ -129,7 +129,7 @@ function skb_catalog_khoi( $post_id ) {
 	<?php
 }
 
-/** Link "Trải nghiệm toàn diện chi tiết sản phẩm" ở đầu trang mẫu xe → trang xe trên catalog (xem 3D trên xe). */
+/** Link "Xem bảng giá và ảnh chi tiết" ở đầu trang mẫu xe → trang xe trên catalog. Catalog chưa có 3D nên không hứa 3D. */
 function skb_catalog_dau( $post_id ) {
 	list( $url ) = skb_catalog_cho_mau( $post_id );
 	if ( ! $url ) {
@@ -138,7 +138,7 @@ function skb_catalog_dau( $post_id ) {
 	?>
 	<a class="mx-3d" href="<?php echo esc_url( add_query_arg( 'nguon', 'web', $url ) ); ?>" target="_blank" rel="noopener">
 		<span class="mx-3d-i" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg></span>
-		<span class="mx-3d-t"><strong><?php skb_e( 'Trải nghiệm toàn diện chi tiết sản phẩm' ); ?> <em>3D</em></strong><small><?php skb_e( 'Xem mô hình 3D trên xe tại catalog SK' ); ?></small></span>
+		<span class="mx-3d-t"><strong><?php skb_e( 'Xem bảng giá và ảnh chi tiết' ); ?></strong><small><?php skb_e( 'Giá từng gói và ảnh sản phẩm tại catalog SK' ); ?></small></span>
 		<span class="mx-3d-go" aria-hidden="true">↗</span><span class="sr-only"> (<?php skb_e( 'mở catalog ở tab mới' ); ?>)</span>
 	</a>
 	<?php
