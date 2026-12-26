@@ -7,3 +7,7 @@
 
 Tệp phải đưa lên: `inc/tiktok.php` (mới) trước, rồi `style.css`, `inc/da-ngu-tu-dien.php`, `front-page.php`, `single-mau_xe.php`, `functions.php`, sau đó xoá bộ nhớ đệm máy chủ. Nâng `functions.php` trước khi có `inc/tiktok.php` sẽ làm web lỗi.
 So với mốc trước: `7e0a306`.
+
+## Tình trạng đưa lên web (26/12/2026)
+- Đã đưa lên đủ 6 tệp, đọc lại khớp từng tệp. Web đang chạy 0.28.0.
+- Trước đó hosting có chữ mới của ô catalog (bỏ chữ "3D") mà kho chưa có, ở `inc/catalog.php`, `footer.php`, `inc/da-ngu-tu-dien.php`. Kho đã chép lại theo hosting, từ nay hai bên giống nhau ở ba tệp này.
