@@ -88,7 +88,7 @@ function skb_tt_theo_xe() {
 		'led-noi-that-vinfast-vf7'                               => array( 'vf7' ),
 		'led-noi-that-vinfast-vf8'                               => array( 'vf8' ),
 		'led-noi-that-vinfast-limo-green'                        => array( 'limo-green' ),
-		'led-vien-noi-that-hyundai-elantra-2021-2025'            => array( 'elantra-2020' ),
+		'led-vien-noi-that-hyundai-elantra-2021-2025'            => array( 'elantra-2020', 'elantra' ),
 		'led-vien-noi-that-dang-cap-cho-hyundai-creta-2021-2025' => array( 'creta' ),
 		'led-vien-noi-that-ford-ranger'                          => array( 'ford-next-gen' ),
 		'led-vien-noi-that-ford-everest'                         => array( 'ford-next-gen' ),
