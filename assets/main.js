@@ -384,7 +384,8 @@
       lastW = w;
       qt.classList.add('is-pin');
       track.style.transform = '';
-      dist = Math.max(0, track.offsetWidth - w);
+      /* Từ 1100px (cùng mốc với style.css) 4 thẻ xếp vừa một hàng: không ghim */
+      dist = window.matchMedia('(min-width:1100px)').matches ? 0 : Math.max(0, track.offsetWidth - w);
       if (dist < 60) {
         /* Màn rất rộng: các thẻ đã nằm gọn, không cần ghim */
         dist = 0;

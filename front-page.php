@@ -48,7 +48,6 @@ elseif ( 'anh' === skb_hero_mode() ) :
 			<?php endif; ?>
 		</div>
 	</div>
-	</div>
 </section>
 
 <?php if ( ! $ngoai && function_exists( 'skb_km_bang_trang_chu' ) ) { skb_km_bang_trang_chu(); } ?>
